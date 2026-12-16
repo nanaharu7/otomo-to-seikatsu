@@ -316,6 +316,19 @@ dialog .form { gap: 12px; }
 .field .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .bob, .z, .twinkle, .toast, .tour-arrow { animation: none; } .fill, .tile, .big, .btn { transition: none; } }
 </style>
+<!-- アクセス解析（Google アナリティクス）。公開したページでだけ計測し、手元で開いたときは計測しない -->
+<script>
+  if (location.hostname === "nanaharu7.github.io") {
+    const ga = document.createElement("script");
+    ga.async = true;
+    ga.src = "https://www.googletagmanager.com/gtag/js?id=G-NLBFY8XE88";
+    document.head.append(ga);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", "G-NLBFY8XE88");
+  }
+</script>
 </head>
 <body>
 <main class="app" id="app">
