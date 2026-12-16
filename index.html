@@ -8,6 +8,18 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="おともとせいかつ">
 <meta name="description" content="毎日の行動を記録すると、おともが育ち、ごほうびの時間が手に入る。生活リズムを育てるブラウザツールです。">
+<!-- URLを貼ったときのリンクカード(OGP) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="おともとせいかつ">
+<meta property="og:title" content="おともとせいかつ">
+<meta property="og:description" content="毎日の記録で、おともが育ちます。">
+<meta property="og:url" content="https://nanaharu7.github.io/otomo-to-seikatsu/">
+<meta property="og:image" content="https://nanaharu7.github.io/otomo-to-seikatsu/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="おともとせいかつ。生活を整えて、おともをそだてよう">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
@@ -661,7 +673,8 @@ dialog .form { gap: 12px; }
   function timeOfDay() { var h = new Date().getHours(); return h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 20 ? "evening" : "night"; }
 
   /* ---------- レベル ---------- */
-  function needXp(lv) { return 10 * (lv - 1) * lv; } // Lv2=20, Lv3=60, Lv4=120 ...
+  /* 毎日満点(90分の早起き・全部の行動・クエスト)でも、Lv11(1800)まで最短28日かかる */
+  function needXp(lv) { return 4 * (lv - 1) * (4 * lv + 1); } // Lv2=36, Lv3=104, Lv4=204 ... Lv11=1800
   function levelOf(xp) { var lv = 1; while (xp >= needXp(lv + 1)) lv++; return lv; }
   /* そのレベルまでに手に入った部品のうち、いちばん新しいもののLv(なければ0) */
   function autoPart(lv, k) { for (var i = Math.min(lv, TITLE_PARTS.length) - 1; i >= 0; i--) if (TITLE_PARTS[i][k]) return i + 1; return 0; }
