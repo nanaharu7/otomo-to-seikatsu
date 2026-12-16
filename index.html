@@ -176,7 +176,7 @@ h2 { width: fit-content; max-width: 100%; padding: 0 .15em; font-family: var(--h
 .btn.danger:not(:disabled):hover { background: #a9362f; border-color: #a9362f; color: #fff; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
-#bCard { align-self: center; }
+#bCard, #bNewEgg { align-self: center; }
 .card-img { width: 100%; height: auto; border: 5px solid #fff; box-shadow: var(--soft); display: block; }
 
 /* きろく・実績タブ */
@@ -215,6 +215,9 @@ h2 { width: fit-content; max-width: 100%; padding: 0 .15em; font-family: var(--h
 .zoo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .zoo .item svg { width: 100%; max-width: 64px; height: auto; }
 .zoo .item.off svg { filter: brightness(0); opacity: .18; }
+.past { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.past .item svg { width: 100%; max-width: 80px; height: auto; }
+.past .item b { color: var(--ink); font-size: 13px; }
 @media (prefers-color-scheme: dark) { .zoo .item.off svg { filter: brightness(0) invert(1); opacity: .16; } }
 .chart { width: 100%; overflow-x: auto; }
 .chart svg { width: 100%; min-width: 280px; height: auto; display: block; }
@@ -386,6 +389,7 @@ dialog .form { gap: 12px; }
       </div>
     </div>
     <button class="btn" id="bCard" type="button" disabled>カードをつくる</button>
+    <button class="btn" id="bNewEgg" type="button" hidden>新しいたまごを迎える</button>
     <button class="big" id="bWake" type="button" disabled></button>
     <div class="tiles" id="tiles"></div>
     <section class="card" id="rwCard"></section>
@@ -437,6 +441,10 @@ dialog .form { gap: 12px; }
     <section class="card">
       <h2>出会ったおとも</h2>
       <div class="zoo" id="zoo"></div>
+    </section>
+    <section class="card" id="pastCard" hidden>
+      <h2>これまでのおとも</h2>
+      <div class="past" id="past"></div>
     </section>
     <section class="card">
       <h2>ひろった物</h2>
@@ -541,6 +549,15 @@ dialog .form { gap: 12px; }
   </div>
 </dialog>
 
+<dialog id="eggDlg" aria-labelledby="eggDlgT">
+  <div class="form">
+    <h2 id="eggDlgT">新しいたまごを迎える</h2>
+    <div class="muted" id="eggNote"></div>
+    <div class="field"><label for="eName">新しいおともの名前</label><input type="text" id="eName" maxlength="12" placeholder="もち"></div>
+    <div class="btn-row"><button class="btn main" id="eOk" type="button">迎える</button></div>
+    <button class="link" id="eCancel" type="button">やめる</button>
+  </div>
+</dialog>
 <dialog id="undoDlg" aria-labelledby="undoDlgT">
   <div class="form">
     <h2 id="undoDlgT"></h2>
@@ -613,7 +630,7 @@ dialog .form { gap: 12px; }
     tickets: 0, ticketMile: { start: "", got: [] }, used: [],
     questClaimed: "", streakAdv: 0,
     titlePre: 0, titlePost: 0, badge: "", bg: "sky", since: "",
-    growth: 0, look: null
+    growth: 0, look: null, met: "", past: []
   };
   var CATALOG = [
     { id: "acorn", name: "どんぐり", h: 32 }, { id: "pillow", name: "ふかふか枕", h: 200 },
@@ -775,6 +792,11 @@ dialog .form { gap: 12px; }
     // 成長を称号のレベルと分ける前の記録は、これまでのXPをそのまま成長に使う
     if (typeof o.pet.growth !== "number" || !(o.pet.growth >= 0)) p.growth = p.xp || 0;
     p.look = clone(lookOf(p));
+    // 今の子を迎えた日。新しいたまごを迎える前からの子は、はじめた日にする
+    if (typeof p.met !== "string" || !/^\d{4}-\d\d-\d\d$/.test(p.met)) p.met = p.since;
+    p.past = (Array.isArray(p.past) ? p.past : []).filter(function (x) { return isObj(x) && typeof x.name === "string"; }).map(function (x) {
+      return { name: x.name, look: clone(lookOf(x)), met: typeof x.met === "string" ? x.met : "", until: typeof x.until === "string" ? x.until : "" };
+    });
     pet = p; logs = o.logs; petExists = true;
   }
   /* チケットの用途は「1枚で1時間延長」の1つに固定する。名前はごほうびの名前に合わせる */
@@ -1175,8 +1197,9 @@ dialog .form { gap: 12px; }
   }
 
   /* ---------- ペットと空の絵 ---------- */
-  function petSVG(stage, mood, xp) {
-    var lk = lookOf(pet), rare = RARE[lk.rare], hue = ([165, 150, 200, 265, 320][stage - 1] + lk.hue) % 360;
+  /* look を渡さなければ、今の子の見た目で描く */
+  function petSVG(stage, mood, xp, look) {
+    var lk = look || lookOf(pet), rare = RARE[lk.rare], hue = ([165, 150, 200, 265, 320][stage - 1] + lk.hue) % 360;
     var body = rare ? rare.body : "hsl(" + hue + " 62% 76%)", shade = rare ? rare.shade : "hsl(" + hue + " 52% 62%)", ink = "#2c2a40", s = "";
     var mark = 'fill="none" stroke="' + shade + '" stroke-width="5" stroke-linecap="round"';
     if (stage === 1) {
@@ -1337,6 +1360,7 @@ dialog .form { gap: 12px; }
     var vd0 = endDate(), resting = time === "night" && vd0 === id && !!(logs[vd0] || {}).end;
     var mood = !log.wake || resting ? "sleep" : log.ach ? "happy" : "ok";
     $("scene").innerHTML = sceneSVG(time, stage, mood, pet.growth);
+    $("bNewEgg").hidden = stage < STAGE_XP.length;
     $("petName").textContent = pet.name;
     $("petTitle").innerHTML = badgeArt() + "Lv." + lv + " 「" + esc(titleOf(lv)) + "」";
     var nd = nightDate(), nlog = logs[nd] || {}, pre = nd !== id;
@@ -1456,6 +1480,12 @@ dialog .form { gap: 12px; }
       var k = i + 1, own = k <= st;
       return '<div class="item' + (own ? "" : " off") + '"><svg viewBox="0 20 160 140" aria-hidden="true">' + petSVG(k, own ? "happy" : "ok", 0).replace(' class="bob"', "") + "</svg><div>" + (own ? name : "？？？") + "</div></div>";
     }).join("");
+    // これまでのおとも: 新しい順に、育てきった姿で並べる
+    var past = pet.past.slice().reverse();
+    $("pastCard").hidden = !past.length;
+    $("past").innerHTML = past.map(function (x) {
+      return '<div class="item"><svg viewBox="0 20 160 140" aria-hidden="true">' + petSVG(STAGE_XP.length, "happy", 0, x.look).replace(' class="bob"', "") + "</svg><div><b>" + esc(x.name) + "</b><br>" + esc(slashDate(x.met) + "〜" + slashDate(x.until)) + "</div></div>";
+    }).join("");
   }
   function renderItems() {
     $("items").innerHTML = CATALOG.map(function (c) {
@@ -1513,10 +1543,31 @@ dialog .form { gap: 12px; }
     p.since = effDate();
     p.growth = 0;
     p.look = randomLook();
+    p.met = effDate();
     fixMenu(p);
     notify([p.name + "との生活がはじまった。朝起きたら「起きた」を押してね"]);
     tilesSig = ""; curTab = "pHome"; savePet(p); fillForm(); window.scrollTo(0, 0);
     openHow(1, true);
+  }
+
+  /* ---------- 新しいたまご ---------- */
+  /* 最後の姿まで育ったら、今の子を「これまでのおとも」に残して、新しいたまごを迎えられる */
+  function slashDate(s) { if (!/^\d{4}-\d\d-\d\d$/.test(s)) return ""; var a = ymdArr(s); return a[0] + "/" + (a[1] + 1) + "/" + a[2]; }
+  function openNewEgg() {
+    if (!ready() || stageOf(pet.growth) < STAGE_XP.length) return;
+    $("eggNote").textContent = "今後、" + pet.name + "の姿は実績の「これまでのおとも」欄で確認できます。称号・ひろった物・チケットは、そのまま引き継ぎます。";
+    $("eName").value = "";
+    $("eggDlg").showModal();
+  }
+  function newEgg() {
+    $("eggDlg").close();
+    if (!ready() || stageOf(pet.growth) < STAGE_XP.length) return;
+    var p = clone(pet), name = ($("eName").value || "").trim() || DEFAULTS.name;
+    p.past = pet.past.concat([{ name: pet.name, look: clone(lookOf(pet)), met: pet.met, until: effDate() }]);
+    p.name = name; p.growth = 0; p.look = randomLook(); p.met = effDate();
+    $("sName").value = name;
+    notify([name + "のたまごがやってきた！"]);
+    savePet(p); window.scrollTo(0, 0);
   }
 
   /* ---------- 使い方 ---------- */
@@ -1743,6 +1794,9 @@ dialog .form { gap: 12px; }
   });
   $("uOk").addEventListener("click", undoAct);
   $("uCancel").addEventListener("click", function () { $("undoDlg").close(); });
+  $("bNewEgg").addEventListener("click", openNewEgg);
+  $("eOk").addEventListener("click", newEgg);
+  $("eCancel").addEventListener("click", function () { $("eggDlg").close(); });
   $("rwCard").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b || b.disabled) return;
