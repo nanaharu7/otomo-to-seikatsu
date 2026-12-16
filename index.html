@@ -612,7 +612,8 @@ dialog .form { gap: 12px; }
     menu: [{ id: "m1", cost: 1, ext: 60, text: "" }],
     tickets: 0, ticketMile: { start: "", got: [] }, used: [],
     questClaimed: "", streakAdv: 0,
-    titlePre: 0, titlePost: 0, badge: "", bg: "sky", since: ""
+    titlePre: 0, titlePost: 0, badge: "", bg: "sky", since: "",
+    growth: 0, look: null
   };
   var CATALOG = [
     { id: "acorn", name: "どんぐり", h: 32 }, { id: "pillow", name: "ふかふか枕", h: 200 },
@@ -710,8 +711,27 @@ dialog .form { gap: 12px; }
     return (a ? TITLE_PARTS[a - 1].pre : "") + (b ? TITLE_PARTS[b - 1].post : "");
   }
   function badgeArt() { return pet.items.indexOf(pet.badge) >= 0 ? itemArt(pet.badge) : ""; }
-  function stageOf(lv) { return lv <= 1 ? 1 : lv <= 3 ? 2 : lv <= 6 ? 3 : lv <= 10 ? 4 : 5; }
-  var STAGE_LV = [1, 2, 4, 7, 11];
+  /* おともの姿: 迎えてからためたXP(growth)で5段階に育つ。称号のレベルとは別に数え、毎日記録すると2週間ほどで最後の姿になる */
+  var STAGE_XP = [0, 36, 120, 300, 600];
+  var STAGE_NAMES = ["たまご", "あかちゃん", "こども", "おとな", "おうさま"];
+  function stageOf(growth) { var st = 1; while (st < STAGE_XP.length && growth >= STAGE_XP[st]) st++; return st; }
+  /* おともの見た目: 迎えたときに1回だけ決める。hue は段階ごとの色の流れ全体のずれ、pattern は模様、rare はめずらしい色 */
+  var PATTERNS = ["none", "dots", "stripes", "patches"];
+  var RARE = { white: { body: "#f6f4ee", shade: "#d8d3c6" }, gold: { body: "hsl(46 88% 70%)", shade: "hsl(38 72% 54%)" } };
+  // 見た目を持たない子(見た目を足す前から育てている子)は、これまでどおりの色で模様なし
+  var CLASSIC_LOOK = { hue: 0, pattern: "none", rare: "" };
+  function randomLook() {
+    var r = Math.random();
+    return {
+      hue: Math.floor(Math.random() * 24) * 15,
+      pattern: PATTERNS[Math.floor(Math.random() * PATTERNS.length)],
+      rare: r < 0.02 ? "white" : r < 0.04 ? "gold" : ""
+    };
+  }
+  function lookOf(p) {
+    var l = p.look;
+    return isObj(l) && typeof l.hue === "number" && l.hue >= 0 && l.hue < 360 && PATTERNS.indexOf(l.pattern) >= 0 && (l.rare === "" || RARE.hasOwnProperty(l.rare)) ? l : CLASSIC_LOOK;
+  }
 
   /* ---------- 状態と保存 ---------- */
   var pet = clone(DEFAULTS), logs = {}, loaded = false, loadErr = false, petExists = false;
@@ -752,6 +772,9 @@ dialog .form { gap: 12px; }
     if (!BGS.some(function (b) { return b.id === p.bg; })) p.bg = "sky";
     if (!Array.isArray(p.offWeekdays)) p.offWeekdays = [];
     if (!isObj(p.offDays)) p.offDays = {};
+    // 成長を称号のレベルと分ける前の記録は、これまでのXPをそのまま成長に使う
+    if (typeof o.pet.growth !== "number" || !(o.pet.growth >= 0)) p.growth = p.xp || 0;
+    p.look = clone(lookOf(p));
     pet = p; logs = o.logs; petExists = true;
   }
   /* チケットの用途は「1枚で1時間延長」の1つに固定する。名前はごほうびの名前に合わせる */
@@ -812,11 +835,13 @@ dialog .form { gap: 12px; }
   function finish(p, gainedXp, lines) {
     var before = levelOf(pet.xp);
     p.xp = pet.xp + gainedXp;
+    p.growth = pet.growth + gainedXp;
     var after = levelOf(p.xp);
     if (after > before) {
       p.tickets += after - before;
       lines.push('<span class="lv">レベルアップ! Lv.' + after + " 「" + esc(titleOf(after)) + "」 チケット" + (after - before) + "枚獲得！</span>");
     }
+    if (stageOf(p.growth) > stageOf(pet.growth)) lines.push(p.name + "の姿が変わった！");
     if (inScore(logs[effDate()] || {}) >= inNeedFor(effDate()) && !lastIn) lines.push("「" + rw() + "」解禁! 今日は楽しんでいいよ");
     notify(lines); savePet(p);
   }
@@ -1037,13 +1062,13 @@ dialog .form { gap: 12px; }
   var APP_URL = "https://nanaharu7.github.io/otomo-to-seikatsu/?utm_source=share&utm_medium=social", SHARE_TAG = "#おともとせいかつ";
   /* 絵(景色・おとも・飾り・枠)をSVGで作る。文字はフォントを使うためcanvasで書く */
   function cardSVG(lv) {
-    var bg = sceneSVG(timeOfDay(), stageOf(lv), "happy", pet.xp, true)
+    var bg = sceneSVG(timeOfDay(), stageOf(pet.growth), "happy", pet.growth, true)
       .replace('<svg viewBox="0 0 320 190"', '<svg x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" viewBox="0 0 320 190" preserveAspectRatio="xMaxYMax slice"');
     var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + CARD_W + '" height="' + CARD_H + '" viewBox="0 0 ' + CARD_W + " " + CARD_H + '">' + bg;
     var rr = ROOM[timeOfDay()];
     s += '<ellipse cx="1236" cy="806" rx="300" ry="50" fill="' + rr.rug + '" stroke="#2c2a40" stroke-width="10"/><ellipse cx="1236" cy="806" rx="240" ry="34" fill="none" stroke="' + rr.rug2 + '" stroke-width="8" stroke-dasharray="20 16"/>';
     s += '<ellipse cx="1236" cy="806" rx="160" ry="18" fill="#000" opacity=".12"/>';
-    s += '<g transform="translate(980 300) scale(3.2)">' + petSVG(stageOf(lv), "happy", pet.xp).replace(' class="bob"', "") + "</g>";
+    s += '<g transform="translate(980 300) scale(3.2)">' + petSVG(stageOf(pet.growth), "happy", pet.growth).replace(' class="bob"', "") + "</g>";
     // 紙を少し傾けて、マスキングテープで留める
     s += '<defs><filter id="cs" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#232b40" flood-opacity=".22"/></filter></defs>';
     s += '<g transform="rotate(' + CARD_TILT + ' 356 306)"><rect x="56" y="56" width="600" height="500" rx="6" fill="#fbf9f3" filter="url(#cs)"/>';
@@ -1151,11 +1176,15 @@ dialog .form { gap: 12px; }
 
   /* ---------- ペットと空の絵 ---------- */
   function petSVG(stage, mood, xp) {
-    var hue = [165, 150, 200, 265, 320][stage - 1];
-    var body = "hsl(" + hue + " 62% 76%)", shade = "hsl(" + hue + " 52% 62%)", ink = "#2c2a40", s = "";
+    var lk = lookOf(pet), rare = RARE[lk.rare], hue = ([165, 150, 200, 265, 320][stage - 1] + lk.hue) % 360;
+    var body = rare ? rare.body : "hsl(" + hue + " 62% 76%)", shade = rare ? rare.shade : "hsl(" + hue + " 52% 62%)", ink = "#2c2a40", s = "";
+    var mark = 'fill="none" stroke="' + shade + '" stroke-width="5" stroke-linecap="round"';
     if (stage === 1) {
       s += '<ellipse cx="80" cy="96" rx="44" ry="56" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5"/>';
-      s += '<circle cx="62" cy="116" r="7" fill="' + shade + '"/><circle cx="98" cy="90" r="6" fill="' + shade + '"/><circle cx="84" cy="124" r="5" fill="' + shade + '"/>';
+      // たまごの模様。模様なしの子も、これまでどおり水玉にする
+      if (lk.pattern === "stripes") s += '<path d="M42 112 q9.5 -6 19 0 t19 0 t19 0 t19 0" ' + mark + '/><path d="M46 128 q8.5 -5 17 0 t17 0 t17 0 t17 0" ' + mark + "/>";
+      else if (lk.pattern === "patches") s += '<ellipse cx="98" cy="118" rx="14" ry="11" fill="' + shade + '"/><ellipse cx="62" cy="130" rx="7" ry="5" fill="' + shade + '"/>';
+      else s += '<circle cx="62" cy="116" r="7" fill="' + shade + '"/><circle cx="98" cy="90" r="6" fill="' + shade + '"/><circle cx="84" cy="124" r="5" fill="' + shade + '"/>';
       if (xp >= 10) s += '<path d="M48 84 l9 9 l9 -9 l9 9 l9 -9 l9 9 l9 -9" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
     } else {
       if (stage >= 4) {
@@ -1168,6 +1197,10 @@ dialog .form { gap: 12px; }
       }
       s += '<ellipse cx="62" cy="146" rx="13" ry="7" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/><ellipse cx="98" cy="146" rx="13" ry="7" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/>';
       s += '<ellipse cx="80" cy="100" rx="52" ry="46" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5"/>';
+      // 体の模様。顔とほっぺにかからない位置に描く
+      if (lk.pattern === "dots") s += '<circle cx="44" cy="86" r="6" fill="' + shade + '"/><circle cx="116" cy="84" r="5" fill="' + shade + '"/><circle cx="100" cy="132" r="5" fill="' + shade + '"/><circle cx="58" cy="134" r="4" fill="' + shade + '"/>';
+      else if (lk.pattern === "stripes") s += '<path d="M70 60 q2 7 0 13" ' + mark + '/><path d="M80 58 v15" ' + mark + '/><path d="M90 60 q-2 7 0 13" ' + mark + "/>";
+      else if (lk.pattern === "patches") s += '<ellipse cx="112" cy="88" rx="16" ry="13" fill="' + shade + '"/><ellipse cx="54" cy="130" rx="8" ry="6" fill="' + shade + '"/>';
       if (stage >= 5) s += '<path d="M58 62 L64 40 L80 56 L96 40 L102 62 Z" fill="#e0a52e" stroke="' + ink + '" stroke-width="3.5" stroke-linejoin="round"/>';
       s += '<circle cx="48" cy="112" r="7" fill="#ff9fa8" opacity=".55"/><circle cx="112" cy="112" r="7" fill="#ff9fa8" opacity=".55"/>';
       var st = 'fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"';
@@ -1288,7 +1321,7 @@ dialog .form { gap: 12px; }
     var time = timeOfDay();
     document.documentElement.setAttribute("data-time", time);
     document.documentElement.setAttribute("data-bg", pet.bg);
-    var id = effDate(), log = logs[id] || {}, lv = levelOf(pet.xp), stage = stageOf(lv), rdy = ready();
+    var id = effDate(), log = logs[id] || {}, lv = levelOf(pet.xp), stage = stageOf(pet.growth), rdy = ready();
     var d = new Date(); $("today").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日(" + WD[d.getDay()] + ")";
     var onboarding = rdy && !petExists;
     $("app").classList.toggle("onboarding", onboarding);
@@ -1303,7 +1336,7 @@ dialog .form { gap: 12px; }
 
     var vd0 = endDate(), resting = time === "night" && vd0 === id && !!(logs[vd0] || {}).end;
     var mood = !log.wake || resting ? "sleep" : log.ach ? "happy" : "ok";
-    $("scene").innerHTML = sceneSVG(time, stage, mood, pet.xp);
+    $("scene").innerHTML = sceneSVG(time, stage, mood, pet.growth);
     $("petName").textContent = pet.name;
     $("petTitle").innerHTML = badgeArt() + "Lv." + lv + " 「" + esc(titleOf(lv)) + "」";
     var nd = nightDate(), nlog = logs[nd] || {}, pre = nd !== id;
@@ -1418,11 +1451,10 @@ dialog .form { gap: 12px; }
   }
   /* 出会ったおとも: 育った姿。まだの姿はシルエット */
   function renderZoo() {
-    var st = stageOf(levelOf(pet.xp));
-    $("zoo").innerHTML = STAGE_LV.map(function (from, i) {
-      var k = i + 1, own = k <= st, to = STAGE_LV[i + 1] ? STAGE_LV[i + 1] - 1 : 0;
-      var range = "Lv." + from + (to > from ? "〜" + to : to ? "" : "〜");
-      return '<div class="item' + (own ? "" : " off") + '"><svg viewBox="0 20 160 140" aria-hidden="true">' + petSVG(k, own ? "happy" : "ok", 0).replace(' class="bob"', "") + "</svg><div>" + range + "</div></div>";
+    var st = stageOf(pet.growth);
+    $("zoo").innerHTML = STAGE_NAMES.map(function (name, i) {
+      var k = i + 1, own = k <= st;
+      return '<div class="item' + (own ? "" : " off") + '"><svg viewBox="0 20 160 140" aria-hidden="true">' + petSVG(k, own ? "happy" : "ok", 0).replace(' class="bob"', "") + "</svg><div>" + (own ? name : "？？？") + "</div></div>";
     }).join("");
   }
   function renderItems() {
@@ -1479,6 +1511,8 @@ dialog .form { gap: 12px; }
     p.rwName = ($("uRw").value || "").trim() || DEFAULTS.rwName;
     if ($("uEnd").value) p.endAt = $("uEnd").value;
     p.since = effDate();
+    p.growth = 0;
+    p.look = randomLook();
     fixMenu(p);
     notify([p.name + "との生活がはじまった。朝起きたら「起きた」を押してね"]);
     tilesSig = ""; curTab = "pHome"; savePet(p); fillForm(); window.scrollTo(0, 0);
@@ -1495,7 +1529,7 @@ dialog .form { gap: 12px; }
       { el: "#bWake", ic: "sun", t: "起きたら記録", b: "起きたらホームの「起きた」を押します。目標の時刻までに起きると、おともがよく育ちます。" },
       { el: "#tiles", ic: "gift", t: "ポイントでごほうび", b: "「起きた」で1ポイント（目標までに起きたら2ポイント）" + (acts ? "、" + acts + "で1ポイントずつ" : "") + "もらえます。" + pet.inNeed + "ポイントたまると、その日の「" + rw() + "」が解禁されます。" },
       { el: "#rwCard", ic: "moon", t: "やめる時刻を守る", b: "「" + rw() + "」は" + pet.endAt + "までにやめます。おともとせいかつを続けていると手に入るチケットを使うことで、" + m.cost + "枚ごとに" + fmtDur(m.ext) + "「" + rw() + "」を延長できます。チケットはレベルアップや今週のクエストでもらえます。" },
-      { el: '[data-tab="pAch"]', ic: "star", t: "おともと続ける", b: "記録を続けると、おともがレベルアップして姿が変わります。称号や拾った物は実績タブで見られます。" },
+      { el: '[data-tab="pAch"]', ic: "star", t: "おともと続ける", b: "記録を続けると、おともが育って姿が変わります。称号や拾った物は実績タブで見られます。" },
       { el: "#bCard", ic: "sparkle", t: "カードでシェア", b: "「カードをつくる」を押すと、おともと称号の入ったカードができます。Xに投稿して、育ったおともを見せられます。" }
     ];
   }
