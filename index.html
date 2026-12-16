@@ -304,6 +304,7 @@ footer a, .muted a { color: inherit; text-underline-offset: 3px; }
 dialog { border: 0; border-radius: var(--radius); box-shadow: 0 2px 4px var(--shadow), 0 20px 40px -12px var(--shadow); background: var(--paper); color: var(--reading); padding: 26px 20px 18px; width: min(380px, calc(100% - 32px)); }
 dialog::before { content: ""; position: absolute; top: 0; left: 50%; width: 84px; height: 16px; margin-left: -42px; background: var(--tape-2); transform: rotate(2deg); }
 dialog::backdrop { background: rgb(35 43 64 / .4); }
+#undoDlg .muted { text-wrap: balance; } /* 最後の行だけ短くならないように */
 dialog .form { gap: 12px; }
 .seg { display: flex; gap: 8px; flex-wrap: wrap; }
 .seg .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -514,7 +515,7 @@ dialog .form { gap: 12px; }
       <label for="wSleep">寝た時刻</label><input type="time" id="wSleep">
       <label class="check"><input type="checkbox" id="wAll"> 寝ていない(徹夜した)</label>
     </div>
-    <div class="field"><label for="wWake">起きた時刻</label><input type="time" id="wWake"></div>
+    <div class="field" id="wWakeBox"><label for="wWake">起きた時刻</label><input type="time" id="wWake"></div>
     <div class="field" id="wKeepBox" hidden>
       <span class="lbl">連続が1日抜けています。チケット1枚で連続記録を維持する?</span>
       <div class="seg"><button class="btn sm" type="button" data-keep="yes" aria-pressed="false">維持する</button><button class="btn sm" type="button" data-keep="no" aria-pressed="false">使わない</button></div>
@@ -522,6 +523,15 @@ dialog .form { gap: 12px; }
     <div class="muted" id="wMsg" role="alert" hidden></div>
     <div class="btn-row"><button class="btn main" id="wOk" type="button">記録する</button></div>
     <button class="link" id="wCancel" type="button">やめる</button>
+  </div>
+</dialog>
+
+<dialog id="undoDlg" aria-labelledby="undoDlgT">
+  <div class="form">
+    <h2 id="undoDlgT"></h2>
+    <div class="muted">もう一度押すことで再度時間を記録することができます。</div>
+    <div class="btn-row"><button class="btn main" id="uOk" type="button">取り消す</button></div>
+    <button class="link" id="uCancel" type="button">やめる</button>
   </div>
 </dialog>
 
@@ -550,7 +560,7 @@ dialog .form { gap: 12px; }
     <h2 id="dayDlgT"></h2>
     <dl class="day-sum" id="ySum"></dl>
     <h3 class="day-h">直す</h3>
-    <div class="field"><label for="yWake">起きた</label><input type="time" id="yWake"></div>
+    <div class="field" id="yWakeBox"><label for="yWake">起きた</label><input type="time" id="yWake"></div>
     <div class="field"><label for="yEnd" id="yEndL">やめた時刻</label>
       <div class="two"><input type="time" id="yEnd"><label class="check"><input type="checkbox" id="yNone"> しなかった</label></div>
     </div>
@@ -848,7 +858,7 @@ dialog .form { gap: 12px; }
     var pl = logs[addDays(effDate(), -1)] || {}, askSleep = !pl.sleep, askEnd = !pl.end;
     $("wWake").value = fmt(nowMin());
     $("wSleepBox").hidden = !askSleep;
-    $("wSleep").value = lastSleep(); $("wSleep").disabled = false; $("wAll").checked = false;
+    $("wSleep").value = lastSleep(); $("wSleep").disabled = false; $("wAll").checked = false; $("wWakeBox").hidden = false;
     $("wEndBox").hidden = !askEnd;
     $("wEndQ").textContent = "昨夜の" + rw() + "は?";
     setEndMode(""); $("wEndT").value = "";
@@ -870,6 +880,8 @@ dialog .form { gap: 12px; }
   function morningMsg(t) { $("wMsg").textContent = t; $("wMsg").hidden = false; }
   function submitMorning() {
     var prev = addDays(effDate(), -1), pl = logs[prev] || {}, patch = {}, lines = [], xp = 0, allnight = false, wt = $("wWake").value;
+    // 徹夜なら起きた時刻はないので聞かない(記録には押した時刻を入れ、画面には出さない)
+    if (!pl.sleep && $("wAll").checked) wt = fmt(nowMin());
     if (!wt) { morningMsg("起きた時刻を入れてね"); return; }
     if (adjNight(toMin(wt)) > adjNight(nowMin())) { morningMsg("起きた時刻が、まだ来ていない時刻になっているよ"); return; }
     var keepAsk = canKeep();
@@ -899,11 +911,33 @@ dialog .form { gap: 12px; }
     if (!a) return;
     var id = nightDate(), l = logs[id] || {}, times = actTimes(l, aid), now = nowMin(), max = a.max || 1;
     if (times.length >= max) return;
-    var lines = [a.name + "!"], p = clone(pet), xp = ACT_XP + rollItem(p, 0.3, lines);
+    // 経験値と拾い物は1日1回まで(取り消して押し直しても増えない)
+    var paid = Object.assign({}, l.actPaid || {}), lines = [a.name + "!"], p = clone(pet), xp = 0;
+    if (!paid[aid]) { xp = ACT_XP + rollItem(p, 0.3, lines); paid[aid] = true; }
     var acts = Object.assign({}, l.acts || {});
     acts[aid] = times.concat([fmt(now)]);
-    saveLog(id, { acts: acts });
+    saveLog(id, { acts: acts, actPaid: paid });
     finish(p, xp, lines);
+  }
+  /* 押しまちがえた行動の取り消し(いちばん新しい1回分を外す。経験値はそのまま) */
+  var undoId = "";
+  function askUndo(aid) {
+    var a = pet.acts.filter(function (x) { return x.id === aid; })[0];
+    if (!a || !actTimes(logs[nightDate()] || {}, aid).length) return;
+    undoId = aid;
+    $("undoDlgT").textContent = "「" + a.name + "」を取り消しますか?";
+    $("undoDlg").showModal();
+  }
+  function undoAct() {
+    $("undoDlg").close();
+    if (!ready()) return;
+    var a = pet.acts.filter(function (x) { return x.id === undoId; })[0];
+    var id = nightDate(), l = logs[id] || {}, times = actTimes(l, undoId);
+    if (!a || !times.length) return;
+    var acts = Object.assign({}, l.acts || {});
+    if (times.length > 1) acts[undoId] = times.slice(0, -1); else delete acts[undoId];
+    saveLog(id, { acts: acts });
+    notify(["「" + a.name + "」を取り消した"]); render();
   }
   /* 5時を過ぎても「起きた」を押す前(昼まで)なら、夜の記録は昨日の分として扱う */
   function nightDate() {
@@ -1262,7 +1296,7 @@ dialog .form { gap: 12px; }
     var lo = needXp(lv), hi = needXp(lv + 1);
     $("xpFill").style.width = Math.max(0, Math.min(100, ((pet.xp - lo) / (hi - lo)) * 100)) + "%";
 
-    var wakeSub = log.wake ? log.wake + (log.allnightWake ? "・回復日" : log.ach ? "・目標達成" : "") : isRecovery(id) ? "回復日: たくさん寝ていいよ" : isOff(id) ? "おやすみの日: " + fmt(wakeTarget(id) % 1440) + "までに起きよう" : "";
+    var wakeSub = log.wake ? (log.allnightWake ? "回復日" : log.wake + (log.ach ? "・目標達成" : "")) : isRecovery(id) ? "回復日: たくさん寝ていいよ" : isOff(id) ? "おやすみの日: " + fmt(wakeTarget(id) % 1440) + "までに起きよう" : "";
     bigBtn($("bWake"), "sun", "起きた", wakeSub, { main: !log.wake, done: !!log.wake, enabled: rdy });
     $("bCard").disabled = !rdy;
     renderTiles(nlog, rdy);
@@ -1287,7 +1321,7 @@ dialog .form { gap: 12px; }
       if (!a) return;
       var t = actTimes(nlog, a.id), max = a.max || 1, full = t.length >= max;
       b.className = "tile" + (t.length ? " on" : "") + (full ? " full" : "") + (t.length && !full ? " part" : "");
-      b.disabled = !rdy || full;
+      b.disabled = !rdy;
       b.querySelector(".cnt").textContent = t.length ? t[t.length - 1] + (max > 1 ? " " + t.length + "/" + max : "") : (max > 1 ? "1日" + max + "回まで" : "");
       b.setAttribute("aria-pressed", t.length ? "true" : "false");
       b.title = a.hint || "";
@@ -1571,7 +1605,7 @@ dialog .form { gap: 12px; }
     var l = logs[d] || {}, dd = parseYmd(d), rows = [];
     dayId = d;
     $("dayDlgT").textContent = (dd.getMonth() + 1) + "/" + dd.getDate() + "(" + WD[dd.getDay()] + ") の記録" + (isOff(d) ? " ・おやすみ" : "") + (isRecovery(d) ? " ・回復日" : "");
-    rows.push(["起きた", l.wake ? l.wake + (l.allnightWake ? "(徹夜明け)" : "") + " / 目標 " + fmt(wakeTarget(d)) + (l.ach ? " 達成" : "") : "記録なし"]);
+    rows.push(["起きた", l.allnightWake ? "徹夜明け" : l.wake ? l.wake + " / 目標 " + fmt(wakeTarget(d)) + (l.ach ? " 達成" : "") : "記録なし"]);
     var acts = pet.acts.filter(function (a) { return actTimes(l, a.id).length; }).map(function (a) { return esc(a.name) + " " + actTimes(l, a.id).join("・"); });
     rows.push(["行動", acts.length ? acts.join("<br>") : "なし"]);
     rows.push([esc(rw()), l.endNone ? "しなかった" : l.end ? l.end + " にやめた(" + (l.endOk ? "時間内" : limitFor(d) + " を過ぎた") + ")" : "記録なし"]);
@@ -1579,7 +1613,7 @@ dialog .form { gap: 12px; }
     rows.push(["寝た", l.allnight ? "寝ていない" : l.sleep || "記録なし"]);
     $("ySum").innerHTML = rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("");
     $("yEndL").textContent = rw() + "をやめた時刻";
-    $("yWake").value = l.wake || "";
+    $("yWake").value = l.wake || ""; $("yWakeBox").hidden = !!l.allnightWake;
     $("yEnd").value = /^\d\d:\d\d$/.test(l.end || "") ? l.end : ""; $("yNone").checked = !!l.endNone; $("yEnd").disabled = !!l.endNone;
     $("ySleep").value = /^\d\d:\d\d$/.test(l.sleep || "") ? l.sleep : ""; $("yAll").checked = !!l.allnight; $("ySleep").disabled = !!l.allnight;
     $("dayDlg").showModal();
@@ -1652,7 +1686,14 @@ dialog .form { gap: 12px; }
 
   $("tabbar").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showTab(b.getAttribute("data-tab")); });
   $("bWake").addEventListener("click", openMorning);
-  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && !b.disabled) doAct(b.getAttribute("data-act")); });
+  $("tiles").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b || b.disabled) return;
+    // 上限まで押したタイルをもう一度押すと取り消しの確認
+    if (b.classList.contains("full")) askUndo(b.getAttribute("data-act")); else doAct(b.getAttribute("data-act"));
+  });
+  $("uOk").addEventListener("click", undoAct);
+  $("uCancel").addEventListener("click", function () { $("undoDlg").close(); });
   $("rwCard").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b || b.disabled) return;
@@ -1663,7 +1704,7 @@ dialog .form { gap: 12px; }
   $("offBody").addEventListener("click", function (e) { var b = e.target.closest("[data-off]"); if (b && ready()) setOff(b.getAttribute("data-off"), b.getAttribute("data-val") === "1"); });
   $("toast").addEventListener("click", function () { this.hidden = true; });
   $("wOk").addEventListener("click", submitMorning);
-  $("wAll").addEventListener("change", function () { $("wSleep").disabled = this.checked; });
+  $("wAll").addEventListener("change", function () { $("wSleep").disabled = this.checked; $("wWakeBox").hidden = this.checked; });
   $("wEndBox").addEventListener("click", function (e) { var b = e.target.closest("[data-wend]"); if (b) setEndMode(b.getAttribute("data-wend")); });
   $("wEndT").addEventListener("input", function () { if (wEndMode !== "end") setEndMode("end"); });
   $("wKeepBox").addEventListener("click", function (e) { var b = e.target.closest("[data-keep]"); if (b) setKeep(b.getAttribute("data-keep")); });
