@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="ja" data-time="day" data-bg="sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>おともとせいかつ｜生活リズムを育てるペット</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="おともとせいかつ">
+<meta name="description" content="毎日の行動を記録すると、おともが育ち、ごほうびの時間が手に入る。生活リズムを育てるブラウザツールです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* レイアウト: スマホ幅の1カラム＋下部のタブ。生成りの紙に青インク、付箋・マスキングテープ・蛍光ペンで飾る */
+:root {
+  --paper: #fbf9f3; --band: #f4f1e8; --paper-warm: #f3f1e9;
+  --ink: #232b40; --reading: #3c4357; --muted: #868b99; --accent: #3a5ba0; --accent-fg: #fbf9f3;
+  --line: rgb(35 43 64 / .12); --line2: rgb(35 43 64 / .24);
+  --rule: rgb(58 91 160 / .22);
+  --marker: rgb(246 222 102 / .65); --xp: #efcb4f;
+  --tape-1: rgb(150 205 230 / .75); --tape-2: rgb(243 224 128 / .8); --tape-3: rgb(244 182 196 / .75);
+  --note-1: #fbf1b8; --note-2: #dcecf6; --note-3: #f8dfe5; --note-4: #e2f0dc;
+  --shadow: rgb(35 43 64 / .16); --soft: 0 1px 3px var(--shadow), 0 8px 18px -8px var(--shadow);
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --display: "Outfit", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+  --heading: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --radius: 8px;
+  --tabbar-h: 64px;
+  color-scheme: light dark;
+}
+/* 背景の色は設定で選べる。暗い表示のときは使わない */
+@media (prefers-color-scheme: light) {
+  :root[data-bg="sky"] { --band: #e3eef7; }
+  :root[data-bg="mint"] { --band: #e4f1e8; }
+  :root[data-bg="sakura"] { --band: #f8e8ec; }
+  :root[data-bg="lavender"] { --band: #ebe7f5; }
+  :root[data-bg="navy"] { --band: #2e3754; }
+  /* 背景に貼る付箋は、背景と同じ系統の色を避ける */
+  :root[data-bg="sky"] { --t2: var(--note-3); --t3: var(--note-4); }
+  :root[data-bg="sakura"] { --t3: var(--note-4); }
+  /* 紺の上に直接のる文字は明るくする */
+  :root[data-bg="navy"] .top h1, :root[data-bg="navy"] .date { color: #eceef4; }
+  :root[data-bg="navy"] .top .sub, :root[data-bg="navy"] footer { color: #b9bfd0; }
+  :root[data-bg="navy"] .big.done { background: transparent; color: #b9bfd0; border-color: rgb(255 255 255 / .3); }
+  :root[data-bg="navy"] .save-bar .btn.main, :root[data-bg="navy"] .big.main { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+  /* ポップアップの紙も選んだ色にする */
+  :root[data-bg="sky"] dialog, :root[data-bg="mint"] dialog, :root[data-bg="sakura"] dialog, :root[data-bg="lavender"] dialog { background: var(--band); }
+  /* ネイビーのポップアップは、暗い表示と同じ組み合わせで白い文字にする */
+  :root[data-bg="navy"] dialog {
+    --paper: #2e3754; --paper-warm: #3a4468; --ink: #eceef4; --reading: #d5d9e4; --muted: #b9bfd0; --accent: #93acdf; --accent-fg: #1a1d26;
+    --line: rgb(255 255 255 / .14); --line2: rgb(255 255 255 / .28); --rule: rgb(147 172 223 / .3); --marker: rgb(246 222 102 / .35);
+    background: var(--paper); color-scheme: dark;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1d26; --band: #20242f; --paper-warm: #262b37;
+    --ink: #eceef4; --reading: #cdd1dc; --muted: #8e93a3; --accent: #93acdf; --accent-fg: #1a1d26;
+    --line: rgb(255 255 255 / .1); --line2: rgb(255 255 255 / .2);
+    --rule: rgb(147 172 223 / .18);
+    --marker: rgb(246 222 102 / .3); --xp: #d9b44a;
+    --tape-1: rgb(150 205 230 / .45); --tape-2: rgb(243 224 128 / .45); --tape-3: rgb(244 182 196 / .45);
+    --note-1: #3a3725; --note-2: #253442; --note-3: #3d2b32; --note-4: #2a3828;
+    --shadow: rgb(0 0 0 / .4);
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; min-height: 100vh; background: var(--band); color: var(--reading); font-family: var(--font); font-size: 15px; line-height: 1.7; letter-spacing: .03em; -webkit-font-smoothing: antialiased; padding-top: env(safe-area-inset-top, 0px); }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; letter-spacing: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app { max-width: 480px; margin-inline: auto; padding: 20px 16px calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.app.onboarding { padding-bottom: 32px; }
+h1, h2, h3 { margin: 0; font-weight: 700; text-wrap: balance; color: var(--ink); }
+/* 見出しは太めのゴシックに蛍光ペン */
+h2 { width: fit-content; max-width: 100%; padding: 0 .15em; font-family: var(--heading); font-weight: 700; font-size: 18px; line-height: 1.4; letter-spacing: .05em; background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%); }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-inline: 4px; }
+.top h1 { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: .02em; }
+.top .sub { font-size: 11px; color: var(--muted); }
+.date { color: var(--muted); font-family: var(--display); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel { display: flex; flex-direction: column; gap: 18px; }
+.card { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--soft); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+.ic { width: 1.4em; height: 1.4em; flex: none; display: block; }
+
+/* おとも: 景色は写真のように白いふちとテープで留める */
+.pet-card { padding: 22px 16px 18px; gap: 12px; align-items: center; text-align: center; }
+.scene { position: relative; width: 100%; border: 7px solid #fff; background: #f4f2ec; box-shadow: var(--soft); transform: rotate(-1deg); }
+.scene::before { content: ""; position: absolute; z-index: 1; top: -15px; left: 50%; width: 84px; height: 24px; margin-left: -42px; background: var(--tape-1); transform: rotate(-3deg); }
+.scene svg { width: 100%; height: auto; display: block; }
+.bob { animation: bob 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.bob.sleep { animation-duration: 5.2s; }
+@keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-4px) scale(1.01, .985); } }
+.z { font-family: var(--font); font-weight: 700; fill: #fff; animation: zf 3s ease-in-out infinite; }
+.z2 { animation-delay: 1.2s; }
+@keyframes zf { 0% { opacity: 0; transform: translate(0, 6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+.twinkle { animation: tw 2.6s ease-in-out infinite; }
+@keyframes tw { 50% { opacity: .35; } }
+.pet-info { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.pet-name { font-family: var(--heading); font-weight: 700; font-size: 26px; line-height: 1.2; color: var(--ink); }
+.pet-title { color: var(--muted); font-size: 13px; }
+.say { position: relative; background: var(--paper-warm); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; font-size: 14px; max-width: 100%; color: var(--reading); }
+.say::before { content: ""; position: absolute; top: -7px; left: 50%; margin-left: -7px; width: 12px; height: 12px; background: var(--paper-warm); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+.xpbar { width: 100%; display: flex; flex-direction: column; gap: 4px; padding-inline: 6px; }
+.xpbar .row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.track { height: 10px; border-radius: 99px; background: var(--paper-warm); border: 1px solid var(--line2); overflow: hidden; }
+.fill { height: 100%; background: var(--xp); border-radius: 99px; transition: width .5s ease; }
+
+/* 起きた: 青インクのピル形 */
+.big { width: 100%; min-height: 62px; border-radius: 999px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); padding: 10px 24px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 20px; font-weight: 700; box-shadow: var(--soft); transition: background .3s, transform .2s; }
+.big .ic { width: 28px; height: 28px; }
+.big .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
+.big small { font-size: 12px; font-weight: 500; opacity: .85; }
+.big.main { background: var(--ink); color: var(--paper); }
+.big.main:not(:disabled):hover { background: var(--accent); border-color: var(--accent); }
+.big.done { background: color-mix(in srgb, var(--paper) 55%, transparent); color: var(--muted); box-shadow: none; border: 1px dashed var(--line2); min-height: 50px; font-size: 16px; }
+.big.done .ic { width: 22px; height: 22px; }
+.big:disabled { cursor: default; }
+.big:not(:disabled):active, .btn:not(:disabled):active { transform: translateY(1px); }
+
+/* 行動: 3色の付箋を少しずつ傾けて貼る */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 14px; padding: 2px 4px; }
+.tile { position: relative; border: 0; border-radius: 2px; background: var(--t1, var(--note-1)); color: var(--ink); box-shadow: 0 1px 2px var(--shadow), 0 10px 16px -12px var(--shadow); padding: 14px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; transform: rotate(-1.2deg); transition: transform .2s; }
+.tile:nth-child(3n + 2) { background: var(--t2, var(--note-2)); transform: rotate(.9deg); }
+.tile:nth-child(3n) { background: var(--t3, var(--note-3)); transform: rotate(-.5deg); }
+.tile:not(:disabled):hover { transform: translateY(-3px) rotate(0); }
+.tile .bub { width: 44px; height: 44px; border-radius: 50%; background: rgb(255 255 255 / .55); display: grid; place-items: center; }
+.tile .bub .ic { width: 24px; height: 24px; }
+.tile .cnt { font-family: var(--display); font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1em; }
+.tile.on .bub { background: var(--accent); color: var(--accent-fg); }
+.tile.on .cnt { color: var(--accent); }
+/* 押したら、ペンで描いた丸いチェック */
+.tile .chk { position: absolute; top: -8px; right: -6px; width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: var(--paper); color: var(--accent); border: 1.5px solid var(--accent); display: none; }
+.tile.on .chk { display: block; }
+.tile:disabled { cursor: default; }
+.tile.part { outline: 1.5px dashed var(--accent); outline-offset: -5px; }
+
+/* ごほうびカード */
+.rw-head { display: flex; align-items: center; gap: 8px; }
+.rw-head h2 { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.rw-head .badge { margin-left: auto; }
+.badge { border-radius: 99px; padding: 1px 12px; font-size: 13px; font-weight: 700; border: 1px solid var(--line2); background: var(--paper-warm); color: var(--muted); white-space: nowrap; }
+.badge.on { background: var(--note-1); border-color: transparent; color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+.pts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pt { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); }
+.pt.on { background: var(--xp); border-color: transparent; }
+.pts .muted { margin-left: 4px; font-family: var(--display); }
+.end-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px dashed var(--rule); padding-top: 12px; }
+.end-row b { font-family: var(--display); font-size: 22px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ext-row { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.tk-mini { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-family: var(--display); font-size: 13px; font-variant-numeric: tabular-nums; margin-right: auto; }
+.tk-mini .ic { width: 18px; height: 18px; }
+.link { background: none; border: 0; padding: 2px 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; align-self: flex-end; }
+.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 7px 20px; font-weight: 700; transition: background .3s, color .3s, border-color .3s; }
+.btn:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+.btn.main { background: var(--ink); color: var(--paper); }
+.btn.main:not(:disabled):hover { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.sm { padding: 4px 14px; font-size: 13px; }
+.btn.danger { background: #c8443c; border-color: #c8443c; color: #fff; }
+.btn.danger:not(:disabled):hover { background: #a9362f; border-color: #a9362f; color: #fff; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+#bCard { align-self: center; }
+.card-img { width: 100%; height: auto; border: 5px solid #fff; box-shadow: var(--soft); display: block; }
+
+/* きろく・実績タブ */
+.row-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 6px; background: var(--paper-warm); border: 1px solid var(--line); }
+.row-item.open { border-color: var(--accent); }
+.row-item .txt { min-width: 0; overflow-wrap: anywhere; }
+.tk { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.tk b { font-family: var(--display); font-size: 36px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+/* 数字は付箋に書く */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 2px; }
+.stat { background: var(--note-1); border-radius: 2px; box-shadow: 0 1px 2px var(--shadow), 0 10px 16px -12px var(--shadow); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; transform: rotate(-.8deg); }
+.stat:nth-child(2) { background: var(--note-2); transform: rotate(.6deg); }
+.stat:nth-child(3) { background: var(--note-4); transform: rotate(-.4deg); }
+.stat b { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--reading); }
+.quest-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pips { display: flex; gap: 6px; }
+.pip { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--rule); background: var(--paper); }
+.pip.on { background: var(--accent); border-color: var(--accent); }
+.items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 11px; line-height: 1.3; min-width: 0; color: var(--reading); }
+.item .ib { width: 50px; height: 50px; border-radius: 6px; border: 4px solid #fff; box-shadow: 0 1px 2px var(--shadow), 0 6px 10px -6px var(--shadow); display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #2c2a40; }
+.item.off .ib { background: transparent; color: var(--muted); border: 1.5px dashed var(--rule); box-shadow: none; }
+.item.off { color: var(--muted); }
+.ttl-now { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--heading); font-weight: 700; font-size: 20px; color: var(--ink); min-height: 40px; }
+.ttl-now svg { width: 32px; height: 32px; }
+.part-h { font-size: 12px; font-weight: 500; color: var(--accent); letter-spacing: .2em; margin: 4px 0 0; }
+.parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line2); border-radius: 999px; padding: 3px 12px; font-size: 13px; font-weight: 700; background: var(--paper); color: var(--ink); min-height: 34px; display: flex; align-items: center; gap: 4px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip.off { border-style: dashed; border-color: var(--rule); color: var(--muted); font-weight: 400; cursor: default; background: transparent; }
+.chip .lvl { font-family: var(--display); font-size: 11px; font-weight: 400; opacity: .8; }
+.chip svg { width: 24px; height: 24px; display: block; }
+.pet-title svg { width: 20px; height: 20px; vertical-align: -5px; margin-right: 2px; }
+.item .ib svg { width: 34px; height: 34px; }
+.zoo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.zoo .item svg { width: 100%; max-width: 64px; height: auto; }
+.zoo .item.off svg { filter: brightness(0); opacity: .18; }
+@media (prefers-color-scheme: dark) { .zoo .item.off svg { filter: brightness(0) invert(1); opacity: .16; } }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { width: 100%; min-width: 280px; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tgt { stroke: var(--xp); stroke-width: 2; stroke-dasharray: 6 5; }
+.chart .ln { stroke: var(--accent); stroke-width: 2.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--paper); stroke: var(--accent); stroke-width: 2; }
+.chart .dot.last { fill: var(--accent); }
+.chart .hit { fill: transparent; cursor: pointer; outline: none; }
+.chart .hit:focus-visible { fill: var(--marker); }
+.chart text { fill: var(--muted); font-size: 10px; font-family: var(--display); font-variant-numeric: tabular-nums; }
+.day-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.day-sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
+.day-sum dt { color: var(--muted); font-size: 13px; padding-top: 1px; }
+.day-sum dd { margin: 0; color: var(--ink); }
+.day-h { font-size: 14px; padding-top: 12px; border-top: 1px dashed var(--rule); }
+
+/* 設定 */
+.form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .field .lbl { font-size: 13px; font-weight: 700; color: var(--ink); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input[type="text"], input[type="time"], input[type="number"], input[type="date"] { font: inherit; letter-spacing: normal; color: var(--reading); background: var(--paper-warm); border: 1px solid var(--line2); border-radius: 12px; padding: 8px 12px; min-width: 0; width: 100%; }
+input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wdays { display: flex; flex-wrap: wrap; gap: 6px; }
+.wd { position: relative; }
+.wd input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wd span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line2); background: var(--paper-warm); color: var(--ink); font-weight: 700; }
+.wd input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.wd input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.act-box { border: 1px dashed var(--rule); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+details.act-box:not([open]) { gap: 0; }
+.act-box > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: var(--ink); }
+.act-box > summary::-webkit-details-marker { display: none; }
+.act-box > summary .ic { width: 22px; height: 22px; }
+.act-box > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); margin-left: auto; transition: transform .2s; }
+.act-box[open] > summary::after { transform: rotate(-135deg); }
+.icons { display: flex; flex-wrap: wrap; gap: 4px; }
+.icons button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: var(--paper-warm); color: var(--ink); display: grid; place-items: center; padding: 0; }
+.icons button .ic { width: 20px; height: 20px; }
+.icons button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.save-bar { position: sticky; bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; z-index: 5; }
+.save-bar .btn { padding: 10px 40px; font-size: 16px; box-shadow: var(--soft); }
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sw { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 700; min-height: 40px; }
+.sw .dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid var(--line2); }
+.sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); }
+footer { text-align: center; color: var(--muted); font-size: 12px; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+footer a, .muted a { color: inherit; text-underline-offset: 3px; }
+
+/* 下部タブ: 選んでいるタブに蛍光ペン */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 0 12px env(safe-area-inset-bottom, 0px); background: color-mix(in srgb, var(--paper) 94%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(6px); }
+.tabbar .in { max-width: 480px; margin-inline: auto; height: var(--tabbar-h); display: grid; grid-template-columns: repeat(4, 1fr); }
+.tabbar button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.tabbar button .ic { width: 22px; height: 22px; }
+.tabbar button[aria-current="page"] { color: var(--ink); background: linear-gradient(transparent 72%, var(--marker) 72%, var(--marker) 88%, transparent 88%) no-repeat center / 52% 100%; }
+
+/* お知らせ: 付箋 */
+.toast { position: fixed; left: 50%; transform: translateX(-50%) rotate(-.6deg); bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom, 0px)); width: min(448px, calc(100% - 32px)); z-index: 20; background: var(--note-1); color: var(--ink); border-radius: 2px; box-shadow: 0 1px 2px var(--shadow), 0 12px 20px -10px var(--shadow); padding: 12px 16px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; animation: pop .3s ease-out; }
+.toast.err { background: var(--note-3); }
+.toast .lv { font-weight: 700; color: var(--accent); }
+.onboarding ~ .toast { bottom: 16px; }
+#intro .scene { margin: 6px 0 4px; }
+/* ホーム画面に追加の案内 (iPhone・iPadのSafariだけ) */
+.a2hs { border: 1px dashed var(--line2); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.a2hs h3 { font-family: var(--heading); font-size: 15px; font-weight: 700; color: var(--ink); }
+.a2hs .steps, .a2hs-card .steps { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 500; color: var(--ink); }
+.a2hs .steps .ic, .a2hs-card .steps .ic { width: 20px; height: 20px; color: var(--accent); }
+.steps .step { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* 使い方: 後ろを暗くし、説明する場所だけ明るく残す */
+.tour { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
+.tour.plain { background: rgb(35 43 64 / .55); }
+.tour-hole { position: absolute; border-radius: var(--radius); box-shadow: 0 0 0 9999px rgb(35 43 64 / .55); outline: 2px solid rgb(255 255 255 / .85); outline-offset: 2px; pointer-events: none; }
+.tour-arrow { position: absolute; width: 28px; height: 28px; color: #ffd45c; animation: tour-bob 1s ease-in-out infinite alternate; }
+.tour-arrow .ic { width: 28px; height: 28px; stroke-width: 3; }
+.tour-arrow.down .ic { transform: rotate(180deg); }
+@keyframes tour-bob { to { translate: 0 6px; } }
+.tour-arrow.up { animation-direction: alternate-reverse; }
+.tour-tip { position: absolute; background: var(--paper); color: var(--reading); border-radius: var(--radius); box-shadow: 0 2px 4px var(--shadow), 0 20px 40px -12px var(--shadow); padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.tour-tip .head { display: flex; align-items: center; gap: 8px; }
+.tour-tip .head .ic { width: 24px; height: 24px; color: var(--accent); flex: none; }
+.tour-tip .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.how-dots { display: flex; gap: 6px; }
+.how-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line2); }
+.how-dots span.on { background: var(--accent); }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 8px) rotate(-.6deg); } to { opacity: 1; transform: translate(-50%, 0) rotate(-.6deg); } }
+
+/* 確認ダイアログ: ノートの紙をテープで留める */
+dialog { border: 0; border-radius: var(--radius); box-shadow: 0 2px 4px var(--shadow), 0 20px 40px -12px var(--shadow); background: var(--paper); color: var(--reading); padding: 26px 20px 18px; width: min(380px, calc(100% - 32px)); }
+dialog::before { content: ""; position: absolute; top: 0; left: 50%; width: 84px; height: 16px; margin-left: -42px; background: var(--tape-2); transform: rotate(2deg); }
+dialog::backdrop { background: rgb(35 43 64 / .4); }
+dialog .form { gap: 12px; }
+.seg { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.seg label.btn { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.seg label.btn input { width: auto; padding: 2px 6px; }
+.field .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; color: var(--reading); cursor: pointer; }
+.field .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .bob, .z, .twinkle, .toast, .tour-arrow { animation: none; } .fill, .tile, .big, .btn { transition: none; } }
+</style>
+</head>
+<body>
+<main class="app" id="app">
+  <header class="top">
+    <div><h1>おともとせいかつ</h1><div class="sub">生活リズムを育てるペット</div></div>
+    <div class="date" id="today"></div>
+  </header>
+
+  <section class="card" id="intro" hidden>
+    <div class="scene" id="introScene"></div>
+    <h2>おともとせいかつ</h2>
+    <div>生活を整えて「おとも」をそだてるゲームです。朝起きる時刻と、ついやりすぎてしまうことをやめる時刻を決めて生活を整えましょう。毎日記録すると、おともが育ちます。</div>
+    <div class="a2hs" id="a2hsIntro" hidden>
+      <h3>ホーム画面に追加</h3>
+      <div>ホーム画面に追加すると、アプリのようにすぐ開けます。</div>
+      <div class="steps"><span class="step"><span data-icon="share"></span>共有ボタン</span>→<span class="step"><span data-icon="addsq"></span>「ホーム画面に追加」</span></div>
+      <div>ホーム画面に追加してから始めると、記録が消えにくくなります。</div>
+    </div>
+    <div><button class="btn main" id="iNext" type="button">次へ</button></div>
+  </section>
+
+  <section class="card" id="setup" hidden>
+    <h2>はじめに</h2>
+    <div class="muted">4つだけ決めて始めます。あとから設定でいつでも変えられます。</div>
+    <div class="form">
+      <div class="field"><label for="uName">おともの名前</label><input type="text" id="uName" maxlength="12" placeholder="もち"></div>
+      <div class="field"><label for="uTarget">目標の起床時刻</label><input type="time" id="uTarget"></div>
+      <div class="field"><label for="uRw">ごほうびにしたいこと</label><input type="text" id="uRw" maxlength="12" placeholder="ゲーム"><div class="muted">やりたいけれど、ついやりすぎてしまうこと。行動を記録してポイントがたまると解禁されます。</div></div>
+      <div class="field"><label for="uEnd">ごほうびをやめる時刻</label><input type="time" id="uEnd"></div>
+      <div><button class="btn main" id="uStart" type="button">はじめる</button></div>
+      <div class="muted">はじめると、<a href="terms.html" target="_blank" rel="noopener">利用規約</a>に同意したものとみなします。</div>
+    </div>
+  </section>
+
+  <!-- ホーム -->
+  <section class="panel" id="pHome">
+    <section class="card a2hs-card" id="a2hsCard" hidden>
+      <h2>ホーム画面に追加</h2>
+      <div>ホーム画面に追加すると、アプリのようにすぐ開けます。</div>
+      <div class="steps"><span class="step"><span data-icon="share"></span>共有ボタン</span>→<span class="step"><span data-icon="addsq"></span>「ホーム画面に追加」</span></div>
+      <div class="muted">いまの記録は引き継がれません。きろくタブの「ファイルに書き出す」で書き出して、追加したほうで「ファイルから読み込む」をしてください。</div>
+      <div><button class="link" id="a2hsClose" type="button">閉じる</button></div>
+    </section>
+    <section class="card">
+      <h2>今週のクエスト (チケット獲得)</h2>
+      <div class="quest-row"><div class="pips" id="pips"></div><div class="muted" id="questText"></div></div>
+    </section>
+    <div class="card pet-card">
+      <div class="scene" id="scene"></div>
+      <div class="pet-info"><span class="pet-name" id="petName"></span><span class="pet-title" id="petTitle"></span></div>
+      <div class="say" id="say" aria-live="polite"></div>
+      <div class="xpbar">
+        <div class="row"><span>次のレベルまで</span></div>
+        <div class="track"><div class="fill" id="xpFill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <button class="btn" id="bCard" type="button" disabled>カードをつくる</button>
+    <button class="big" id="bWake" type="button" disabled></button>
+    <div class="tiles" id="tiles"></div>
+    <section class="card" id="rwCard"></section>
+  </section>
+
+  <!-- きろく -->
+  <section class="panel" id="pLog" hidden>
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><b id="stStreak">0</b><span>連続達成日</span></div>
+        <div class="stat"><b id="stTicket">0</b><span>チケット</span></div>
+        <div class="stat"><b id="stTarget">--:--</b><span>目標の起床</span></div>
+      </div>
+      <div class="muted" id="stTicketNote"></div>
+    </section>
+    <section class="card">
+      <h2>ごほうびチケット</h2>
+      <div id="tickets" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+    <section class="card">
+      <h2>起きた時刻の記録</h2>
+      <div class="muted">上にいくほど早起き。点線が目標です。日付のあたりをタップすると、その日の記録を見たり直したりできます。それより前の日は下の日付から修正できます。</div>
+      <div class="chart" id="chart"></div>
+      <div class="day-pick"><input type="date" id="yPick" aria-label="ひらく日付"><button class="btn sm" id="yOpen" type="button">この日の記録をひらく</button></div>
+    </section>
+    <section class="card">
+      <h2>記録の保存</h2>
+      <div class="muted">記録はこのブラウザのサイトデータに保存されます。記録が消えることもあるので、ときどき書き出しておくと安心です。書き出したファイルは、別の端末やブラウザでも読み込めます。</div>
+      <div class="btn-row">
+        <button class="btn" id="dExport" type="button">ファイルに書き出す</button>
+        <button class="btn" id="dImport" type="button">ファイルから読み込む</button>
+        <input type="file" id="dFile" accept="application/json,.json" hidden>
+      </div>
+    </section>
+  </section>
+
+  <!-- 実績 -->
+  <section class="panel" id="pAch" hidden>
+    <section class="card">
+      <h2>称号</h2>
+      <div class="ttl-now" id="ttlNow"></div>
+      <h3 class="part-h">前</h3>
+      <div class="parts" id="partsPre"></div>
+      <h3 class="part-h">後</h3>
+      <div class="parts" id="partsPost"></div>
+      <h3 class="part-h">かざり</h3>
+      <div class="parts" id="badges"></div>
+    </section>
+    <section class="card">
+      <h2>出会ったおとも</h2>
+      <div class="zoo" id="zoo"></div>
+    </section>
+    <section class="card">
+      <h2>ひろった物</h2>
+      <div class="items" id="items"></div>
+    </section>
+  </section>
+
+  <!-- 設定 -->
+  <section class="panel" id="pSettings" hidden>
+    <section class="card">
+      <h2>おともと起床</h2>
+      <div class="form">
+        <div class="field"><label for="sName">おともの名前</label><input type="text" id="sName" maxlength="12"></div>
+        <div class="field"><label for="sTarget">目標の起床時刻</label><input type="time" id="sTarget"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>ごほうび</h2>
+      <div class="form">
+        <div class="two">
+          <div class="field"><label for="sRw">ごほうびにしたいこと</label><input type="text" id="sRw" maxlength="12"></div>
+          <div class="field"><label for="sEnd">やめる時刻</label><input type="time" id="sEnd"></div>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>記録する行動</h2>
+      <div class="muted">「起きた」のほかに、毎日やりたい行動を3つ決めます。どれも1日1回、1ポイントです。</div>
+      <div id="actEditor" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+    <section class="card">
+      <h2>おやすみの日</h2>
+      <div id="offBody" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="form">
+        <div class="field"><span class="lbl">毎週おやすみの曜日</span>
+          <div class="wdays" id="wdays"></div>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>背景の色</h2>
+      <div class="swatches" id="bgPick" role="group" aria-label="背景の色"></div>
+    </section>
+    <section class="card">
+      <h2>使い方</h2>
+      <div><button class="btn" id="sHow" type="button">使い方を見る</button></div>
+    </section>
+    <section class="card">
+      <div><button class="btn sm danger" id="dReset" type="button">すべての記録を消して、はじめからにする</button></div>
+    </section>
+    <div class="save-bar"><button class="btn main" id="sSave" type="button">設定を保存する</button></div>
+
+    <footer>
+      <div>記録はこのブラウザのサイトデータに保存され、外部には送信されません。</div>
+      <div><a href="terms.html" target="_blank" rel="noopener">利用規約</a></div>
+      <div>© 2026 nanaharu</div>
+    </footer>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<nav class="tabbar" id="tabbar" aria-label="画面の切り替え">
+  <div class="in">
+    <button type="button" data-tab="pHome" aria-current="page"><span data-icon="home"></span>ホーム</button>
+    <button type="button" data-tab="pLog"><span data-icon="chart"></span>きろく</button>
+    <button type="button" data-tab="pAch"><span data-icon="star"></span>実績</button>
+    <button type="button" data-tab="pSettings"><span data-icon="gear"></span>設定</button>
+  </div>
+</nav>
+
+<div class="tour" id="tour" hidden>
+  <div class="tour-hole" id="tourHole"></div>
+  <div class="tour-arrow" id="tourArrow"></div>
+  <div class="tour-tip" id="tourTip" role="dialog" aria-modal="true" aria-labelledby="howT">
+    <div class="head"><span id="howIc"></span><h2 id="howT"></h2></div>
+    <div id="howBody"></div>
+    <div class="foot"><div class="how-dots" id="howDots" aria-hidden="true"></div><button class="link" id="hClose" type="button">閉じる</button></div>
+    <div class="btn-row"><button class="btn main" id="hNext" type="button">次へ</button></div>
+  </div>
+</div>
+
+<dialog id="wakeDlg" aria-labelledby="wakeDlgT">
+  <div class="form">
+    <h2 id="wakeDlgT">昨夜とけさのことを記録しよう</h2>
+    <div class="field" id="wEndBox">
+      <span class="lbl" id="wEndQ"></span>
+      <div class="seg"><label class="btn sm" data-wend="end" aria-pressed="false"><input type="time" id="wEndT" aria-label="やめた時刻">にやめた</label><button class="btn sm" type="button" data-wend="none" aria-pressed="false">しなかった</button></div>
+    </div>
+    <div class="field" id="wSleepBox">
+      <label for="wSleep">寝た時刻</label><input type="time" id="wSleep">
+      <label class="check"><input type="checkbox" id="wAll"> 寝ていない(徹夜した)</label>
+    </div>
+    <div class="field"><label for="wWake">起きた時刻</label><input type="time" id="wWake"></div>
+    <div class="field" id="wKeepBox" hidden>
+      <span class="lbl">連続が1日抜けています。チケット1枚で連続記録を維持する?</span>
+      <div class="seg"><button class="btn sm" type="button" data-keep="yes" aria-pressed="false">維持する</button><button class="btn sm" type="button" data-keep="no" aria-pressed="false">使わない</button></div>
+    </div>
+    <div class="muted" id="wMsg" role="alert" hidden></div>
+    <div class="btn-row"><button class="btn main" id="wOk" type="button">記録する</button></div>
+    <button class="link" id="wCancel" type="button">やめる</button>
+  </div>
+</dialog>
+
+<dialog id="cardDlg" aria-labelledby="cardDlgT">
+  <div class="form">
+    <h2 id="cardDlgT">シェア用カード</h2>
+    <img class="card-img" id="cardImg" alt="" width="1600" height="900">
+    <div class="btn-row"><button class="btn main" id="cShare" type="button">Xでシェア</button><button class="btn" id="cSave" type="button">画像を保存</button></div>
+    <div class="muted" id="cNote" hidden>画像を保存しました。Xの投稿画面で、保存した画像を添付してください。</div>
+    <button class="link" id="cClose" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<dialog id="loadDlg" aria-labelledby="loadDlgT">
+  <div class="form">
+    <h2 id="loadDlgT">記録を読み込めませんでした</h2>
+    <div>書き出したファイルがあれば、「きろく」の「ファイルから読み込む」で設定して下さい</div>
+    <div class="muted" id="loadDlgE"></div>
+    <div class="btn-row"><button class="btn main" id="lPick" type="button">ファイルを選ぶ</button></div>
+    <button class="link" id="lClose" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<dialog id="dayDlg" aria-labelledby="dayDlgT">
+  <div class="form">
+    <h2 id="dayDlgT"></h2>
+    <dl class="day-sum" id="ySum"></dl>
+    <h3 class="day-h">直す</h3>
+    <div class="field"><label for="yWake">起きた</label><input type="time" id="yWake"></div>
+    <div class="field"><label for="yEnd" id="yEndL">やめた時刻</label>
+      <div class="two"><input type="time" id="yEnd"><label class="check"><input type="checkbox" id="yNone"> しなかった</label></div>
+    </div>
+    <div class="field"><label for="ySleep">その夜に寝た</label>
+      <div class="two"><input type="time" id="ySleep"><label class="check"><input type="checkbox" id="yAll"> 寝ていない</label></div>
+    </div>
+    <div class="muted">直しても、おともの育ち具合は変わりません。</div>
+    <div class="btn-row"><button class="btn main" id="ySave" type="button">この日の記録を直す</button></div>
+    <button class="link" id="yClose" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- 定数 ---------- */
+  var STORE_KEY = "otomo-to-seikatsu";
+  var DATA_VERSION = 1;
+  var DAY_START_H = 5; // 5時までは前日扱い
+  var ACT_COUNT = 3; // 行動の数(固定)
+  var ACT_XP = 5;    // 行動1回のXP(どの行動も同じ。画面には出さない)
+  var DEFAULTS = {
+    name: "もち", xp: 0, streak: 0, streakStart: "", lastAchieved: "", items: [],
+    target: "07:30", step: 15,
+    rwName: "ゲーム", endAt: "23:00", grace: 30, inNeed: 3,
+    acts: [
+      { id: "sun", name: "日光を浴びた", hint: "外か窓辺で5分", icon: "sun", xp: 5, pt: 1, max: 1 },
+      { id: "meal", name: "朝ごはんを食べた", hint: "少しでもOK", icon: "meal", xp: 5, pt: 1, max: 1 },
+      { id: "move", name: "体を動かした", hint: "散歩・ストレッチなど", icon: "move", xp: 5, pt: 1, max: 1 }
+    ],
+    offWeekdays: [0, 6], offDays: {}, offEndExt: 120, offWakeExt: 120, offInNeed: 2,
+    menu: [{ id: "m1", cost: 1, ext: 60, text: "" }],
+    tickets: 0, ticketMile: { start: "", got: [] }, used: [],
+    questClaimed: "", streakAdv: 0,
+    titlePre: 0, titlePost: 0, badge: "", bg: "sky", since: ""
+  };
+  var CATALOG = [
+    { id: "acorn", name: "どんぐり", h: 32 }, { id: "pillow", name: "ふかふか枕", h: 200 },
+    { id: "star", name: "星のかけら", h: 48 }, { id: "hat", name: "ちいさな帽子", h: 350 },
+    { id: "bell", name: "朝のベル", h: 60 }, { id: "scarf", name: "ぬくぬく襟巻き", h: 10 },
+    { id: "lamp", name: "夜ふかしランプ", h: 40 }, { id: "cloud", name: "ひるねの雲", h: 210 },
+    { id: "leaf", name: "朝つゆの葉", h: 130 }, { id: "moon", name: "三日月", h: 250 },
+    { id: "sun", name: "日だまりの種", h: 24 }, { id: "ribbon", name: "しるしのリボン", h: 320 }
+  ];
+  /* 背景の色(色はCSSの data-bg と合わせる) */
+  var BGS = [
+    { id: "paper", name: "クリーム", color: "#f4f1e8" }, { id: "sky", name: "空色", color: "#e3eef7" }, { id: "mint", name: "ミント", color: "#e4f1e8" },
+    { id: "sakura", name: "さくら", color: "#f8e8ec" }, { id: "lavender", name: "ラベンダー", color: "#ebe7f5" }, { id: "navy", name: "ネイビー", color: "#2e3754" }
+  ];
+  /* 称号の部品。Lvごとに「前」と「後」が増え、組み合わせて称号にする */
+  var TITLE_PARTS = [
+    { pre: "", post: "たまご" }, { pre: "ぷにぷにの", post: "" }, { pre: "おきあがりの", post: "見習い" },
+    { pre: "あさやけの", post: "友" }, { pre: "ひるねの", post: "名人" }, { pre: "はやおきの", post: "子" },
+    { pre: "せいかつの", post: "番人" }, { pre: "ひかりの", post: "使い" }, { pre: "ほしの", post: "旅人" },
+    { pre: "リズムの", post: "精" }, { pre: "あけぼのの", post: "王" }
+  ];
+  /* ひろった物の絵(48x48、線は共通) */
+  var ITEM_ART = {
+    acorn: '<path d="M15 22 Q15 40 24 42 Q33 40 33 22 Z" fill="#c98b4a"/><path d="M12 24 Q12 12 24 12 Q36 12 36 24 Z" fill="#8a5a2b"/><path d="M24 12 L26 6" fill="none"/>',
+    pillow: '<path d="M8 15 Q24 9 40 15 Q44 24 40 33 Q24 39 8 33 Q4 24 8 15 Z" fill="#cfe3ff"/><path d="M15 21 Q24 25 33 21" fill="none"/>',
+    star: '<path d="M24 6 L29 18 L42 19 L32 27 L35 40 L24 33 L13 40 L16 27 L6 19 L19 18 Z" fill="#ffd45c"/>',
+    hat: '<ellipse cx="24" cy="36" rx="18" ry="5" fill="#5b5f97"/><path d="M14 36 L15 14 Q24 11 33 14 L34 36 Z" fill="#5b5f97"/><path d="M14.5 27 L33.5 27 L33.7 32 L14.3 32 Z" fill="#ff8fa3"/>',
+    bell: '<circle cx="24" cy="9" r="3" fill="none"/><path d="M12 34 Q12 14 24 12 Q36 14 36 34 Z" fill="#f2c14e"/><circle cx="24" cy="40" r="3.5" fill="#8a5a2b"/><rect x="9" y="33" width="30" height="5" rx="2.5" fill="#f2c14e"/>',
+    scarf: '<path d="M28 24 L34 42 L26 43 L21 27 Z" fill="#e8665a"/><path d="M8 13 Q24 25 40 13 L40 21 Q24 33 8 21 Z" fill="#e8665a"/><path d="M25 36 L32 35" fill="none"/>',
+    lamp: '<path d="M18 12 Q24 4 30 12" fill="none"/><rect x="16" y="16" width="16" height="20" rx="4" fill="#fff1b8"/><path d="M24 20 Q29 27 24 31 Q19 27 24 20 Z" fill="#ff9f43"/><rect x="14" y="11" width="20" height="5" rx="2" fill="#7a6a8f"/><rect x="14" y="36" width="20" height="5" rx="2" fill="#7a6a8f"/>',
+    cloud: '<path d="M10 36 A8 8 0 0 1 13 21 A11 11 0 0 1 33 18 A9 9 0 0 1 38 36 Z" fill="#ffffff"/><path d="M31 5 L37 5 L31 11 L37 11" fill="none"/>',
+    leaf: '<path d="M9 39 Q7 13 39 9 Q39 37 9 39 Z" fill="#7ccf7a"/><path d="M11 37 Q22 24 34 14" fill="none"/><path d="M34 24 Q38 30 34 34 Q30 30 34 24 Z" fill="#9ad8ff"/>',
+    moon: '<path d="M27 6 A18 18 0 1 0 42 31 A14 14 0 0 1 27 6 Z" fill="#ffd45c"/>',
+    sun: '<path d="M24 7 Q36 21 33 33 Q24 45 15 33 Q12 21 24 7 Z" fill="#a0784a"/><path d="M24 13 L24 39 M19 22 L19 34 M29 22 L29 34" fill="none" stroke="#f3e2c4" stroke-width="2"/>',
+    ribbon: '<path d="M22 24 L15 41 L20 39 L24 26 Z" fill="#ff8fb8"/><path d="M26 24 L33 41 L28 39 L24 26 Z" fill="#ff8fb8"/><path d="M24 23 Q10 9 7 19 Q6 30 24 25 Z" fill="#ff8fb8"/><path d="M24 23 Q38 9 41 19 Q42 30 24 25 Z" fill="#ff8fb8"/><circle cx="24" cy="24" r="4" fill="#ff6f9f"/>'
+  };
+  function itemArt(id) { return ITEM_ART[id] ? '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#2c2a40" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + ITEM_ART[id] + "</g></svg>" : ""; }
+  var WD = "日月火水木金土";
+
+  /* ---------- アイコン(24x24、線で描く) ---------- */
+  var ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    meal: '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 3.5c-1 1.3 1 2.4 0 4M13 3.5c-1 1.3 1 2.4 0 4M17 3.5c-1 1.3 1 2.4 0 4"/>',
+    move: '<circle cx="14" cy="4.5" r="2"/><path d="M13.5 8 10 13l3.5 2.5-1 5.5M10.5 12.5 6 13.5M13.5 8.5l4 3M13.5 15.5l4.5 4"/>',
+    water: '<path d="M12 3c4 5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 8 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
+    book: '<path d="M12 6.5C10 4.8 7 4.5 3.5 5v13c3.5-.5 6.5-.2 8.5 1.5 2-1.7 5-2 8.5-1.5V5C17 4.5 14 4.8 12 6.5z"/><path d="M12 6.5v13"/>',
+    pencil: '<path d="M4 20l1.2-4.5L16 4.7l3.3 3.3L8.5 18.8z"/><path d="M14 6.7l3.3 3.3"/>',
+    sparkle: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/>',
+    leaf: '<path d="M5 19C5 10 11 5 19.5 4.5 19.5 13 14 19 5 19z"/><path d="M5 19l8.5-8.5"/>',
+    star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>',
+    moon: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z"/>',
+    home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/>',
+    gift: '<path d="M4 9.5h16v4H4zM5.5 13.5h13V20h-13zM12 9.5V20"/><path d="M12 9.5C10.5 6 6.5 5.5 6.5 8c0 1.5 3 1.5 5.5 1.5M12 9.5c1.5-3.5 5.5-4 5.5-1.5 0 1.5-3 1.5-5.5 1.5"/>',
+    chart: '<path d="M3.5 20h17M6.5 20v-6M11 20V8M15.5 20v-9M20 20V5"/>',
+    gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    up: '<path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/>',
+    share: '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6v10h12v-10h-2.5"/>',
+    addsq: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+    ticket: '<path d="M3.5 7.5h17v3a2 2 0 0 0 0 3v3h-17v-3a2 2 0 0 0 0-3z"/><path d="M14 7.5v9" stroke-dasharray="2 2"/>'
+  };
+  var PICK_ICONS = ["sun", "meal", "move", "water", "book", "pencil", "sparkle", "heart", "leaf", "star"];
+  function icon(name, cls) {
+    return '<svg class="ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.star) + "</svg>";
+  }
+
+  /* ---------- 日付・時刻 ---------- */
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function effDate(d) { return ymd(new Date((d || new Date()).getTime() - DAY_START_H * 3600000)); }
+  function parseYmd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function daysBetween(a, b) { return Math.round((Date.UTC.apply(null, ymdArr(b)) - Date.UTC.apply(null, ymdArr(a))) / 86400000); }
+  function ymdArr(s) { var p = s.split("-"); return [+p[0], +p[1] - 1, +p[2]]; }
+  function weekStart(s) { var d = parseYmd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
+  function toMin(hhmm) { var p = String(hhmm).split(":"); return (+p[0]) * 60 + (+p[1]); }
+  function fmt(min) { min = Math.max(0, Math.min(1439, Math.round(min))); return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+  function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function adjNight(min) { return min < DAY_START_H * 60 ? min + 1440 : min; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  /* 時間帯: 配色と空の絵に使う */
+  function timeOfDay() { var h = new Date().getHours(); return h >= 5 && h < 10 ? "morning" : h >= 10 && h < 17 ? "day" : h >= 17 && h < 20 ? "evening" : "night"; }
+
+  /* ---------- レベル ---------- */
+  function needXp(lv) { return 10 * (lv - 1) * lv; } // Lv2=20, Lv3=60, Lv4=120 ...
+  function levelOf(xp) { var lv = 1; while (xp >= needXp(lv + 1)) lv++; return lv; }
+  /* そのレベルまでに手に入った部品のうち、いちばん新しいもののLv(なければ0) */
+  function autoPart(lv, k) { for (var i = Math.min(lv, TITLE_PARTS.length) - 1; i >= 0; i--) if (TITLE_PARTS[i][k]) return i + 1; return 0; }
+  /* 自分で選んだ部品(まだ手に入っていなければ自動) */
+  function partOf(lv, k) { var sel = k === "pre" ? pet.titlePre : pet.titlePost; return sel >= 1 && sel <= Math.min(lv, TITLE_PARTS.length) && TITLE_PARTS[sel - 1][k] ? sel : autoPart(lv, k); }
+  function titleOf(lv) {
+    var a = partOf(lv, "pre"), b = partOf(lv, "post");
+    return (a ? TITLE_PARTS[a - 1].pre : "") + (b ? TITLE_PARTS[b - 1].post : "");
+  }
+  function badgeArt() { return pet.items.indexOf(pet.badge) >= 0 ? itemArt(pet.badge) : ""; }
+  function stageOf(lv) { return lv <= 1 ? 1 : lv <= 3 ? 2 : lv <= 6 ? 3 : lv <= 10 ? 4 : 5; }
+  var STAGE_LV = [1, 2, 4, 7, 11];
+
+  /* ---------- 状態と保存 ---------- */
+  var pet = clone(DEFAULTS), logs = {}, loaded = false, loadErr = false, petExists = false;
+  /* ホーム画面に追加の案内: iPhone・iPadのSafariで、ホーム画面から開いていないときだけ出す */
+  var A2HS_KEY = STORE_KEY + "-a2hs", UA = navigator.userAgent;
+  var A2HS = (/iP(hone|od|ad)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1)) &&
+    /Safari\//.test(UA) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(UA) &&
+    !(navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
+  var a2hsGone = false;
+  try { a2hsGone = localStorage.getItem(A2HS_KEY) === "1"; } catch (e) { a2hsGone = false; } // 読めなければ案内を出す側に倒す
+  function hideA2hs() {
+    a2hsGone = true;
+    try { localStorage.setItem(A2HS_KEY, "1"); } catch (e) { /* 保存できなくても、開いている間は閉じたままにする */ }
+  }
+  var draftActs = [], lastIn = false, tilesSig = "", toastTimer = 0;
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function ready() { return loaded; }
+  function rw() { return pet.rwName || "ごほうび"; }
+
+  function isObj(o) { return !!o && typeof o === "object" && !Array.isArray(o); }
+  /* 保存データを読み込んで状態に反映する。形が壊れていれば例外を投げる */
+  function applyData(o) {
+    if (!isObj(o) || !isObj(o.pet) || !isObj(o.logs)) throw new Error("記録の形式が違います");
+    var p = Object.assign(clone(DEFAULTS), o.pet);
+    p.acts = normActs(p.acts);
+    // お守りはチケットにまとめた。持っていた分は同じ枚数のチケットにする
+    if (p.shields > 0) p.tickets = (p.tickets || 0) + p.shields;
+    delete p.shields;
+    fixMenu(p);
+    // 難しさの調整は設定からなくしたので、初期値に固定する
+    ["grace", "inNeed", "offEndExt", "offWakeExt", "offInNeed"].forEach(function (k) { p[k] = DEFAULTS[k]; });
+    if (!Array.isArray(p.used)) p.used = [];
+    if (!Array.isArray(p.items)) p.items = [];
+    if (typeof p.titlePre !== "number") p.titlePre = 0;
+    if (typeof p.since !== "string" || !/^\d{4}-\d\d-\d\d$/.test(p.since)) p.since = "";
+    if (typeof p.titlePost !== "number") p.titlePost = 0;
+    if (typeof p.badge !== "string") p.badge = "";
+    if (!BGS.some(function (b) { return b.id === p.bg; })) p.bg = "sky";
+    if (!Array.isArray(p.offWeekdays)) p.offWeekdays = [];
+    if (!isObj(p.offDays)) p.offDays = {};
+    pet = p; logs = o.logs; petExists = true;
+  }
+  /* チケットの用途は「1枚で1時間延長」の1つに固定する。名前はごほうびの名前に合わせる */
+  function fixMenu(p) { p.menu = [{ id: "m1", cost: 1, ext: 60, text: (p.rwName || "ごほうび") + "の時間を1時間延長" }]; }
+  /* 行動は3つに固定する。多ければ先頭の3つを残し、足りなければ初期の行動で埋める */
+  function actOf(a) { return { id: a.id, name: a.name, hint: a.hint || "", icon: a.icon || "star", xp: ACT_XP, pt: 1, max: 1 }; }
+  function normActs(list) {
+    var acts = (Array.isArray(list) ? list : []).filter(function (a) { return isObj(a) && a.id && a.name; }).slice(0, ACT_COUNT);
+    var ids = acts.map(function (a) { return a.id; });
+    DEFAULTS.acts.forEach(function (d) { if (acts.length < ACT_COUNT && ids.indexOf(d.id) < 0) acts.push(d); });
+    return acts.map(actOf);
+  }
+  function load() {
+    var raw;
+    try { raw = localStorage.getItem(STORE_KEY); }
+    catch (e) { loaded = false; loadErr = true; showErr("このブラウザでは記録を保存できません(" + (e && e.name || "error") + ")。プライベートモードやストレージの設定を確認してください。"); return; }
+    if (raw === null) { loaded = true; return; }
+    try { applyData(JSON.parse(raw)); loaded = true; loadErr = false; }
+    catch (e) {
+      // 壊れた記録を初期値で上書きしないよう、読み込みに失敗したら記録ボタンを止める
+      loaded = false; loadErr = true;
+      $("loadDlgE").textContent = "(" + (e && e.message || "error") + ")";
+      if (!$("loadDlg").open) $("loadDlg").showModal();
+    }
+  }
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ app: STORE_KEY, version: DATA_VERSION, pet: pet, logs: logs })); }
+    catch (e) { showErr("保存できませんでした(" + (e && e.name || "error") + ")。ブラウザの空き容量や設定を確認してください。"); }
+  }
+  /* 結果のお知らせ。通常は数秒で消え、エラーはタップするまで残す */
+  function notify(lines, err) {
+    var t = $("toast");
+    t.className = "toast" + (err ? " err" : "");
+    t.innerHTML = lines.map(function (l) { return "<div>" + (l.indexOf('<span class="lv">') === 0 ? l : esc(l)) + "</div>"; }).join("");
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    if (!err) toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
+  }
+  function showErr(msg) { notify([msg], true); }
+  function savePet(next) { pet = next; petExists = true; persist(); render(); }
+  function saveLog(id, patch) { logs[id] = Object.assign({}, logs[id] || {}, patch); persist(); }
+
+  /* ---------- ゲームロジック ---------- */
+  function rollItem(p, chance, lines) {
+    if (Math.random() >= chance) return 0;
+    var left = CATALOG.filter(function (c) { return p.items.indexOf(c.id) < 0; });
+    if (!left.length) { p.tickets += 1; lines.push("ほしのかけらを拾った。チケット1枚ゲット！"); return 2; }
+    var it = left[Math.floor(Math.random() * left.length)];
+    p.items = p.items.concat([it.id]);
+    lines.push("「" + it.name + "」を拾った!");
+    return 0;
+  }
+  function weekAchieved(id) {
+    var ws = weekStart(id), we = addDays(ws, 6), n = 0;
+    Object.keys(logs).forEach(function (k) { if (k >= ws && k <= we && logs[k].ach) n++; });
+    return n;
+  }
+  function finish(p, gainedXp, lines) {
+    var before = levelOf(pet.xp);
+    p.xp = pet.xp + gainedXp;
+    var after = levelOf(p.xp);
+    if (after > before) {
+      p.tickets += after - before;
+      lines.push('<span class="lv">レベルアップ! Lv.' + after + " 「" + esc(titleOf(after)) + "」 チケット" + (after - before) + "枚獲得！</span>");
+    }
+    if (inScore(logs[effDate()] || {}) >= inNeedFor(effDate()) && !lastIn) lines.push("「" + rw() + "」解禁! 今日は楽しんでいいよ");
+    notify(lines); savePet(p);
+  }
+  function actTimes(l, aid) { return (l.acts && Array.isArray(l.acts[aid])) ? l.acts[aid] : []; }
+  /* ごほうびの解禁ポイント: 起きた(目標内なら2)と各行動のポイントの合計 */
+  function inParts(l) {
+    return [{ k: "起きた", p: l.wake ? (l.ach ? 2 : 1) : 0, max: 2 }].concat(pet.acts.filter(function (a) { return a.pt > 0; }).map(function (a) {
+      return { k: a.name, p: actTimes(l, a.id).length ? a.pt : 0, max: a.pt };
+    }));
+  }
+  function inScore(l) { return inParts(l).reduce(function (a, x) { return a + x.p; }, 0); }
+
+  /* wake: 起きた時刻(分)。押した時刻ではなく、記録で入れた時刻で判定する */
+  function doWake(extra, wake) {
+    if (!ready()) return;
+    var id = effDate();
+    if ((logs[id] || {}).wake) return;
+    var rec = isRecovery(id), base = toMin(pet.target), tgt = wakeTarget(id), ach = rec || wake <= tgt, lines = [], xp = rec ? 5 : ach ? 10 : 3, p = clone(pet);
+    lines.push(rec ? "回復日！連続記録は継続するよ" : ach ? "目標より" + (tgt - wake) + "分早く起きた!" : "ちゃんと記録できたね");
+    if (rec) lines.push("徹夜明けは回復優先。昼寝は15時前に20分まで、今夜は早めに休もう");
+    if (extra) { xp += extra.xp; lines = extra.lines.concat(lines); }
+    var early = ach && !rec ? Math.min(3, Math.floor((base - wake) / 30)) : 0;
+    if (early > 0) { xp += 5 * early; lines.push("目標より30分以上早い早起きボーナス!"); }
+    if (ach) {
+      var gap = p.lastAchieved ? daysBetween(p.lastAchieved, id) : 999;
+      if (gap === 1) p.streak += 1;
+      else if (gap === 2 && extra && extra.keep && p.tickets > 0) {
+        p.tickets -= 1; p.streak += 1;
+        p.used = [{ t: "連続を維持した", c: 1, d: id }].concat(p.used).slice(0, 20);
+        lines.push("チケット1枚で、昨日の分の連続を維持した");
+      }
+      else { p.streak = 1; p.streakStart = id; }
+      p.lastAchieved = id;
+      grantMiles(p, lines);
+    }
+    saveLog(id, { wake: fmt(wake), ach: ach, allnightWake: !!(extra && extra.allnight) });
+    if (ach && weekAchieved(id) >= 5 && p.questClaimed !== weekStart(id)) {
+      p.questClaimed = weekStart(id); xp += 30; p.tickets += 1; lines.push("今週のクエスト達成! チケット1枚ゲット！");
+    }
+    xp += rollItem(p, ach ? 0.6 : 0.25, lines);
+    finish(p, xp, lines);
+  }
+  /* 昨夜の切り上げ・寝た時刻(未記録なら)と、けさ起きた時刻をまとめて記録する。その日のうちならいつでも記録できる */
+  var wEndMode = "", wKeep = "";
+  /* 連続が1日だけ抜けていて、チケットで守れるか */
+  function canKeep() { return !!pet.lastAchieved && daysBetween(pet.lastAchieved, effDate()) === 2 && pet.tickets > 0; }
+  function lastSleep() {
+    var ks = Object.keys(logs).sort().reverse();
+    for (var i = 0; i < ks.length; i++) { var v = logs[ks[i]].sleep; if (/^\d\d:\d\d$/.test(v || "")) return v; }
+    return "";
+  }
+  function openMorning() {
+    if (!ready() || (logs[effDate()] || {}).wake) return;
+    var pl = logs[addDays(effDate(), -1)] || {}, askSleep = !pl.sleep, askEnd = !pl.end;
+    $("wWake").value = fmt(nowMin());
+    $("wSleepBox").hidden = !askSleep;
+    $("wSleep").value = lastSleep(); $("wSleep").disabled = false; $("wAll").checked = false;
+    $("wEndBox").hidden = !askEnd;
+    $("wEndQ").textContent = "昨夜の" + rw() + "は?";
+    setEndMode(""); $("wEndT").value = "";
+    $("wKeepBox").hidden = !canKeep(); setKeep("");
+    $("wMsg").hidden = true;
+    $("wakeDlg").showModal();
+  }
+  function setEndMode(m) {
+    wEndMode = m;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-wend]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-wend") === m ? "true" : "false"); });
+    if (m === "none") $("wEndT").value = "";
+    $("wMsg").hidden = true;
+  }
+  function setKeep(m) {
+    wKeep = m;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-keep]"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-keep") === m ? "true" : "false"); });
+    $("wMsg").hidden = true;
+  }
+  function morningMsg(t) { $("wMsg").textContent = t; $("wMsg").hidden = false; }
+  function submitMorning() {
+    var prev = addDays(effDate(), -1), pl = logs[prev] || {}, patch = {}, lines = [], xp = 0, allnight = false, wt = $("wWake").value;
+    if (!wt) { morningMsg("起きた時刻を入れてね"); return; }
+    if (adjNight(toMin(wt)) > adjNight(nowMin())) { morningMsg("起きた時刻が、まだ来ていない時刻になっているよ"); return; }
+    var keepAsk = canKeep();
+    if (keepAsk && !wKeep) { morningMsg("チケットで連続記録を維持するか選んでね"); return; }
+    if (!pl.sleep) {
+      if ($("wAll").checked) { patch.sleep = "徹夜"; patch.allnight = true; allnight = true; xp += 3; lines.push("寝ずに朝を迎えた。正直に記録できたね"); }
+      else if ($("wSleep").value) { patch.sleep = $("wSleep").value; xp += 5; lines.push("昨夜は " + patch.sleep + " に寝た"); }
+      else { morningMsg("寝た時刻を入れてね。寝ていないなら「寝ていない」にチェックしてね"); return; }
+    }
+    if (!pl.end) {
+      if (wEndMode === "none") { patch.end = "なし"; patch.endOk = true; patch.endNone = true; xp += 10; lines.push("昨夜は「" + rw() + "」なし! 夜が静かでいい日"); }
+      else if (wEndMode === "end" && $("wEndT").value) {
+        var t = $("wEndT").value, ok = endOkAt(prev, toMin(t));
+        patch.end = t; patch.endOk = ok; xp += ok ? 10 : 3;
+        lines.push(ok ? "昨夜は決めた時刻までにやめられた!" : "昨夜は " + t + " にやめた");
+      }
+      else { morningMsg(wEndMode === "end" ? "やめた時刻を入れてね" : "昨夜の" + rw() + "をしたかどうか選んでね"); return; }
+    }
+    if (Object.keys(patch).length) saveLog(prev, patch);
+    $("wakeDlg").close();
+    doWake({ xp: xp, allnight: allnight, lines: lines, keep: keepAsk && wKeep === "yes" }, toMin(wt));
+  }
+  /* 自分で決めた行動。夜の続きのあいだは昨夜の分として記録する */
+  function doAct(aid) {
+    if (!ready()) return;
+    var a = pet.acts.filter(function (x) { return x.id === aid; })[0];
+    if (!a) return;
+    var id = nightDate(), l = logs[id] || {}, times = actTimes(l, aid), now = nowMin(), max = a.max || 1;
+    if (times.length >= max) return;
+    var lines = [a.name + "!"], p = clone(pet), xp = ACT_XP + rollItem(p, 0.3, lines);
+    var acts = Object.assign({}, l.acts || {});
+    acts[aid] = times.concat([fmt(now)]);
+    saveLog(id, { acts: acts });
+    finish(p, xp, lines);
+  }
+  /* 5時を過ぎても「起きた」を押す前(昼まで)なら、夜の記録は昨日の分として扱う */
+  function nightDate() {
+    var id = effDate(), prev = logs[addDays(id, -1)];
+    if (nowMin() < 720 && !(logs[id] || {}).wake && prev && prev.wake && !prev.sleep) return addDays(id, -1);
+    return id;
+  }
+  /* 徹夜で起きたあとでも、切り上げは昨夜の分として記録できる */
+  function endDate() {
+    var id = effDate(), prev = logs[addDays(id, -1)], t = logs[id] || {};
+    if (nowMin() < 720 && t.allnightWake && prev && prev.allnight && !prev.end) return addDays(id, -1);
+    return nightDate();
+  }
+  /* 前夜に5時以降まで起きていた翌日は回復日 */
+  function isRecovery(id) {
+    var pl = logs[addDays(id, -1)];
+    if (!pl || !pl.sleep) return false;
+    if (pl.allnight) return true;
+    var s = toMin(pl.sleep);
+    return s >= DAY_START_H * 60 && s < 720;
+  }
+  function endOkAt(d, min) { return adjNight(min) <= adjNight(toMin(pet.endAt)) + endExtTotal(d) + (pet.grace || 0); }
+  /* おやすみの日の判定: 日ごとの手動指定が曜日設定より優先 */
+  function isOff(d) {
+    if (pet.offDays && typeof pet.offDays[d] === "boolean") return pet.offDays[d];
+    return (pet.offWeekdays || []).indexOf(parseYmd(d).getDay()) >= 0;
+  }
+  /* その日の起床目標(おやすみの日はゆるめ) */
+  function wakeTarget(d) { return toMin(pet.target) + (isOff(d) ? (pet.offWakeExt || 0) : 0); }
+  /* その夜の切り上げの延長分(チケット+翌日がおやすみ) */
+  function endExtTotal(d) { return ((logs[d] || {}).endExt || 0) + (isOff(addDays(d, 1)) ? (pet.offEndExt || 0) : 0); }
+  function limitFor(d) { return fmt((toMin(pet.endAt) + endExtTotal(d)) % 1440); }
+  /* 解禁に必要なポイントは当日の判定 */
+  function inNeedFor(d) { return isOff(d) ? (pet.offInNeed || 2) : (pet.inNeed || 3); }
+  function setOff(d, v) {
+    var p = clone(pet), def = (p.offWeekdays || []).indexOf(parseYmd(d).getDay()) >= 0, cut = addDays(effDate(), -30);
+    p.offDays = p.offDays || {};
+    if (v === def) delete p.offDays[d]; else p.offDays[d] = v;
+    Object.keys(p.offDays).forEach(function (k) { if (k < cut) delete p.offDays[k]; });
+    notify([d.slice(5).replace("-", "/") + " を" + (v ? "おやすみの日" : "通常日") + "にした"]); savePet(p);
+  }
+  function grantMiles(p, lines) {
+    if (!p.ticketMile || p.ticketMile.start !== p.streakStart) p.ticketMile = { start: p.streakStart, got: [] };
+    for (var th = 3; th <= p.streak; th++) {
+      if ((th === 3 || th % 7 === 0) && p.ticketMile.got.indexOf(th) < 0) {
+        var n = th === 3 ? 1 : 2;
+        p.ticketMile.got.push(th); p.tickets += n; lines.push("連続" + th + "日! チケット" + n + "枚ゲット！");
+      }
+    }
+  }
+  function useTicket(mid) {
+    if (!ready()) return;
+    var m = pet.menu.filter(function (x) { return x.id === mid; })[0];
+    if (!m || pet.tickets < m.cost) return;
+    var nd = endDate(), lines = ["チケット" + m.cost + "枚を使った: " + m.text];
+    if (m.ext > 0) {
+      if ((logs[nd] || {}).end) { notify(["今夜はもう記録済みだよ。記録する前に使ってね"]); return; }
+      saveLog(nd, { endExt: ((logs[nd] || {}).endExt || 0) + m.ext });
+      lines.push("今夜の" + rw() + "は " + limitFor(nd) + " まで延長された");
+    }
+    var p = clone(pet);
+    p.tickets -= m.cost;
+    p.used = [{ t: m.text, c: m.cost, d: effDate() }].concat(p.used).slice(0, 20);
+    notify(lines); savePet(p);
+  }
+
+  /* 記録を直したあとに、ログから連続日数を更新する(XP・チケットは変えない) */
+  function recomputeStreak(p) {
+    var dates = Object.keys(logs).filter(function (k) { return logs[k].ach; }).sort();
+    if (!dates.length) return;
+    var L = dates[dates.length - 1], r = 1, d = L;
+    while (logs[addDays(d, -1)] && logs[addDays(d, -1)].ach) { r++; d = addDays(d, -1); }
+    if (!p.lastAchieved || L > p.lastAchieved) {
+      if (p.lastAchieved && L === addDays(p.lastAchieved, 1)) p.streak += 1;
+      else { p.streak = r; p.streakStart = d; }
+      p.lastAchieved = L;
+    } else if (L === p.lastAchieved && r > p.streak) { p.streak = r; p.streakStart = d; }
+  }
+  /* ---------- シェア用カード(1600x900、16:9) ---------- */
+  var CARD_W = 1600, CARD_H = 900, CARD_TILT = -1.5, cardBlob = null;
+  /* シェアから来た人を数えられるように、UTMパラメータを付ける */
+  var APP_URL = "https://nanaharu7.github.io/otomo-to-seikatsu/?utm_source=share&utm_medium=social", SHARE_TAG = "#おともとせいかつ";
+  /* 絵(景色・おとも・飾り・枠)をSVGで作る。文字はフォントを使うためcanvasで書く */
+  function cardSVG(lv) {
+    var bg = sceneSVG(timeOfDay(), stageOf(lv), "happy", pet.xp, true)
+      .replace('<svg viewBox="0 0 320 190"', '<svg x="0" y="0" width="' + CARD_W + '" height="' + CARD_H + '" viewBox="0 0 320 190" preserveAspectRatio="xMaxYMax slice"');
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + CARD_W + '" height="' + CARD_H + '" viewBox="0 0 ' + CARD_W + " " + CARD_H + '">' + bg;
+    var rr = ROOM[timeOfDay()];
+    s += '<ellipse cx="1236" cy="806" rx="300" ry="50" fill="' + rr.rug + '" stroke="#2c2a40" stroke-width="10"/><ellipse cx="1236" cy="806" rx="240" ry="34" fill="none" stroke="' + rr.rug2 + '" stroke-width="8" stroke-dasharray="20 16"/>';
+    s += '<ellipse cx="1236" cy="806" rx="160" ry="18" fill="#000" opacity=".12"/>';
+    s += '<g transform="translate(980 300) scale(3.2)">' + petSVG(stageOf(lv), "happy", pet.xp).replace(' class="bob"', "") + "</g>";
+    // 紙を少し傾けて、マスキングテープで留める
+    s += '<defs><filter id="cs" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#232b40" flood-opacity=".22"/></filter></defs>';
+    s += '<g transform="rotate(' + CARD_TILT + ' 356 306)"><rect x="56" y="56" width="600" height="500" rx="6" fill="#fbf9f3" filter="url(#cs)"/>';
+    s += '<rect x="281" y="34" width="150" height="40" fill="#f3e080" fill-opacity=".85" transform="rotate(3 356 54)"/>';
+    var art = badgeArt();
+    if (art) s += art.replace('<svg viewBox="0 0 48 48"', '<svg x="92" y="100" width="96" height="96" viewBox="0 0 48 48"');
+    return s + "</g></svg>";
+  }
+  function fitFont(ctx, text, max, size, ff, w) {
+    w = w || "700";
+    ctx.font = w + " " + size + "px " + ff;
+    while (size > 20 && ctx.measureText(text).width > max) { size -= 2; ctx.font = w + " " + size + "px " + ff; }
+    return size;
+  }
+  function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function makeCard() {
+    var lv = levelOf(pet.xp), ff = cssVar("--font"), head = cssVar("--heading"), disp = cssVar("--display");
+    var ttl = "「" + titleOf(lv) + "」", info = "Lv." + lv + "　連続" + currentStreak() + "日";
+    // 日本語のフォントは文字ごとに分けて配られるので、使う文字を指定して読み込む
+    var fonts = document.fonts && document.fonts.load ? Promise.all([
+      document.fonts.load("700 40px " + head, ttl + pet.name),
+      document.fonts.load("600 40px " + disp, info),
+      document.fonts.load("700 40px " + ff, info + "おともとせいかつ")
+    ]).catch(function () { return []; }) : Promise.resolve();
+    var img = new Image();
+    var drawn = new Promise(function (ok, ng) {
+      img.onload = ok; img.onerror = function () { ng(new Error("カードの絵を描けませんでした")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(cardSVG(lv));
+    });
+    return Promise.all([fonts, drawn]).then(function () {
+      var c = document.createElement("canvas"); c.width = CARD_W; c.height = CARD_H;
+      var x = c.getContext("2d"), hasArt = !!badgeArt(), tx = hasArt ? 208 : 96, ink = "#232b40";
+      x.drawImage(img, 0, 0);
+      x.textBaseline = "alphabetic";
+      // 文字もノートと同じだけ傾ける
+      x.save(); x.translate(356, 306); x.rotate(CARD_TILT * Math.PI / 180); x.translate(-356, -306);
+      var ts = fitFont(x, ttl, 616 - tx, 56, head), tw = x.measureText(ttl).width;
+      x.fillStyle = "rgba(246, 222, 102, .65)"; x.fillRect(tx - 6, 168 - ts * .32, tw + 12, ts * .28);
+      x.fillStyle = ink; x.fillText(ttl, tx, 168);
+      fitFont(x, pet.name, 520, 120, head); x.fillText(pet.name, 96, 350);
+      x.strokeStyle = "rgba(58, 91, 160, .3)"; x.lineWidth = 3; x.setLineDash([12, 10]);
+      x.beginPath(); x.moveTo(96, 404); x.lineTo(616, 404); x.stroke(); x.setLineDash([]);
+      x.fillStyle = "#3c4357"; x.font = "600 54px " + disp; x.fillText(info, 96, 490);
+      x.restore();
+      // アプリ名は左下に、青インクのピル形で
+      x.font = "700 38px " + ff;
+      var w = x.measureText("おともとせいかつ").width + 64;
+      x.fillStyle = ink; x.beginPath(); x.roundRect(56, 792, w, 68, 34); x.fill();
+      x.fillStyle = "#fbf9f3"; x.fillText("おともとせいかつ", 88, 840);
+      return new Promise(function (ok, ng) {
+        c.toBlob(function (b) { if (b) ok({ blob: b, url: c.toDataURL("image/png") }); else ng(new Error("画像にできませんでした")); }, "image/png");
+      });
+    });
+  }
+  function openCard() {
+    if (!ready()) return;
+    $("bCard").disabled = true;
+    makeCard().then(function (r) {
+      cardBlob = r.blob;
+      $("cardImg").src = r.url; $("cardImg").alt = pet.name + "のカード";
+      $("cNote").hidden = true;
+      $("cardDlg").showModal();
+    }).catch(function (e) { showErr("カードを作れませんでした(" + (e && e.message || "error") + ")"); })
+      .then(function () { $("bCard").disabled = !ready(); });
+  }
+  /* スマホは共有メニュー(Xを選べば画像付き)。PCは共有メニューにXが出ないので、画像を保存してXの投稿画面を開く */
+  /* 生活何日目か: 設定した日か、それより古い記録があればその日を1日目にする */
+  function lifeDays() {
+    var first = Object.keys(logs).sort()[0] || "", today = effDate();
+    if (pet.since && (!first || pet.since < first)) first = pet.since;
+    return first && first < today ? daysBetween(first, today) + 1 : 1;
+  }
+  function shareText() { return "「" + pet.name + "」との生活" + lifeDays() + "日目\n" + SHARE_TAG + "\n" + APP_URL; }
+  function shareCard() {
+    if (!cardBlob) return;
+    var file = new File([cardBlob], "otomo-card.png", { type: "image/png" });
+    var touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], text: shareText() }).catch(function (e) {
+        // 共有画面を閉じただけなら何もしない
+        if (e && e.name === "AbortError") return;
+        showErr("シェアできませんでした(" + (e && e.name || "error") + ")");
+      });
+      return;
+    }
+    saveCard();
+    $("cNote").hidden = false;
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(shareText()), "_blank", "noopener");
+  }
+  function saveCard() {
+    if (!cardBlob) return;
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(cardBlob);
+    a.download = "otomo-card_" + effDate() + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function currentStreak() {
+    if (!pet.lastAchieved) return 0;
+    var g = daysBetween(pet.lastAchieved, effDate());
+    if (g <= 1) return pet.streak;
+    if (g === 2 && pet.tickets > 0) return pet.streak; // チケットで守れるうちは途切れていない扱い
+    return 0;
+  }
+
+  /* ---------- ペットと空の絵 ---------- */
+  function petSVG(stage, mood, xp) {
+    var hue = [165, 150, 200, 265, 320][stage - 1];
+    var body = "hsl(" + hue + " 62% 76%)", shade = "hsl(" + hue + " 52% 62%)", ink = "#2c2a40", s = "";
+    if (stage === 1) {
+      s += '<ellipse cx="80" cy="96" rx="44" ry="56" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5"/>';
+      s += '<circle cx="62" cy="116" r="7" fill="' + shade + '"/><circle cx="98" cy="90" r="6" fill="' + shade + '"/><circle cx="84" cy="124" r="5" fill="' + shade + '"/>';
+      if (xp >= 10) s += '<path d="M48 84 l9 9 l9 -9 l9 9 l9 -9 l9 9 l9 -9" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else {
+      if (stage >= 4) {
+        s += '<ellipse cx="24" cy="104" rx="14" ry="24" transform="rotate(-18 24 104)" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/>';
+        s += '<ellipse cx="136" cy="104" rx="14" ry="24" transform="rotate(18 136 104)" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/>';
+      }
+      if (stage >= 3) {
+        s += '<path d="M40 76 Q30 34 62 58 Z" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5" stroke-linejoin="round"/>';
+        s += '<path d="M120 76 Q130 34 98 58 Z" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5" stroke-linejoin="round"/>';
+      }
+      s += '<ellipse cx="62" cy="146" rx="13" ry="7" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/><ellipse cx="98" cy="146" rx="13" ry="7" fill="' + shade + '" stroke="' + ink + '" stroke-width="3.5"/>';
+      s += '<ellipse cx="80" cy="100" rx="52" ry="46" fill="' + body + '" stroke="' + ink + '" stroke-width="3.5"/>';
+      if (stage >= 5) s += '<path d="M58 62 L64 40 L80 56 L96 40 L102 62 Z" fill="#e0a52e" stroke="' + ink + '" stroke-width="3.5" stroke-linejoin="round"/>';
+      s += '<circle cx="48" cy="112" r="7" fill="#ff9fa8" opacity=".55"/><circle cx="112" cy="112" r="7" fill="#ff9fa8" opacity=".55"/>';
+      var st = 'fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"';
+      if (mood === "sleep") {
+        s += '<path d="M56 98 q8 7 16 0" ' + st + '/><path d="M88 98 q8 7 16 0" ' + st + '/><ellipse cx="80" cy="116" rx="4" ry="3" fill="' + ink + '"/>';
+      } else if (mood === "happy") {
+        s += '<path d="M56 100 q8 -10 16 0" ' + st + '/><path d="M88 100 q8 -10 16 0" ' + st + '/><path d="M70 112 q10 11 20 0" ' + st + '/>';
+      } else {
+        s += '<circle cx="64" cy="98" r="4.5" fill="' + ink + '"/><circle cx="96" cy="98" r="4.5" fill="' + ink + '"/><path d="M72 115 q8 4 16 0" ' + st + '/>';
+      }
+    }
+    var z = mood === "sleep" ? '<text class="z" x="118" y="52" font-size="20">z</text><text class="z z2" x="130" y="34" font-size="15">z</text>' : "";
+    return '<g class="bob' + (mood === "sleep" ? " sleep" : "") + '">' + s + "</g>" + z;
+  }
+  var SKY = {
+    morning: { top: "#ffc8a8", bot: "#fff0dc", hill: "#c6e2a6", hill2: "#addb8d" },
+    day: { top: "#a9dcff", bot: "#eefaff", hill: "#b4e09a", hill2: "#97d07e" },
+    evening: { top: "#f29b86", bot: "#f8d3bd", hill: "#b8a98f", hill2: "#a3937c" },
+    night: { top: "#151838", bot: "#323670", hill: "#2f4f57", hill2: "#264249" }
+  };
+  function cloud(x, y, k) {
+    return '<g transform="translate(' + x + " " + y + ") scale(" + k + ')" fill="#fff" stroke="#2c2a40" stroke-width="2.5" opacity=".95"><path d="M0 20 a12 12 0 0 1 14 -14 a16 16 0 0 1 28 2 a11 11 0 0 1 10 12 z"/></g>';
+  }
+  /* お部屋の色(時間帯で壁・床・ラグの色が変わる) */
+  var ROOM = {
+    morning: { wall: "#fbe6d3", wall2: "#f5d8c0", floor: "#e3c194", plank: "#cfa676", rug: "#f6b4a6", rug2: "#fbd9cf", curtain: "#f4a7a3", light: "#fff3d6" },
+    day: { wall: "#f3eee2", wall2: "#e8e0cd", floor: "#dcbc90", plank: "#c6a27a", rug: "#9fcbe3", rug2: "#cfe6f2", curtain: "#f4a7a3", light: "#ffffff" },
+    evening: { wall: "#f2d6c6", wall2: "#e6c3b0", floor: "#c99e77", plank: "#b38a64", rug: "#e69a98", rug2: "#f3c6c2", curtain: "#e98f8c", light: "#ffc98a" },
+    night: { wall: "#3a3e66", wall2: "#33375c", floor: "#5a4d5f", plank: "#4a3f50", rug: "#6c67a0", rug2: "#8a85bb", curtain: "#7d6a9c", light: "#ffd98a" }
+  };
+  var INK = '#2c2a40';
+  function ln(w) { return ' stroke="' + INK + '" stroke-width="' + (w || 2.5) + '" stroke-linejoin="round" stroke-linecap="round"'; }
+  /* 窓の外の空(窓の内側だけに描く) */
+  function windowSky(time) {
+    var c = SKY[time], s = '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c.top + '"/><stop offset="1" stop-color="' + c.bot + '"/></linearGradient>' +
+      '<clipPath id="win"><rect x="204" y="28" width="84" height="66"/></clipPath>' +
+      '<radialGradient id="glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>';
+    s += '<g clip-path="url(#win)"><rect x="204" y="28" width="84" height="66" fill="url(#sky)"/>';
+    if (time === "night") {
+      [[214, 40, 1.4], [232, 72, 1.1], [270, 82, 1.3], [222, 58, 1], [280, 44, 1]].forEach(function (p, i) {
+        s += '<circle class="twinkle" style="animation-delay:' + (i * .5) + 's" cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#fff6d6"/>';
+      });
+      s += '<path d="M258 38 a13 13 0 1 0 11 22 a10.5 10.5 0 1 1 -11 -22 z" fill="#f6e3a4"' + ln(2) + '/>';
+    } else if (time === "evening") {
+      s += '<circle cx="232" cy="90" r="17" fill="#ff8c5a"' + ln(2) + '/>' + cloud(250, 40, .55);
+    } else {
+      var sy = time === "morning" ? 78 : 46, sx = time === "morning" ? 228 : 266;
+      s += '<circle cx="' + sx + '" cy="' + sy + '" r="12" fill="#ffd45e"' + ln(2) + '/>';
+      s += cloud(time === "morning" ? 252 : 210, time === "morning" ? 40 : 58, .55);
+    }
+    return s + "</g>";
+  }
+  /* 壁掛け時計(今の時刻を指す) */
+  function clockSVG(cx, cy) {
+    var d = new Date(), m = d.getMinutes(), h = d.getHours() % 12 + m / 60;
+    var ha = h / 12 * Math.PI * 2 - Math.PI / 2, ma = m / 60 * Math.PI * 2 - Math.PI / 2;
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="#fffaf0"' + ln() + '/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(ha) * 6).toFixed(1) + '" y2="' + (cy + Math.sin(ha) * 6).toFixed(1) + '"' + ln(2.5) + '/>' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + Math.cos(ma) * 9).toFixed(1) + '" y2="' + (cy + Math.sin(ma) * 9).toFixed(1) + '"' + ln(1.8) + '/>';
+  }
+  /* おともが暮らす部屋。窓の外の空と部屋の色で時間帯を見せる */
+  function sceneSVG(time, stage, mood, xp, noPet) {
+    var r = ROOM[time], night = time === "night", s = '<svg viewBox="0 0 320 190" role="img" aria-label="' + esc(pet.name) + '">';
+    // 壁(ストライプの壁紙)と床
+    s += '<rect x="0" y="0" width="320" height="140" fill="' + r.wall + '"/>';
+    for (var x = 8; x < 320; x += 24) s += '<rect x="' + x + '" y="0" width="10" height="140" fill="' + r.wall2 + '"/>';
+    s += '<rect x="0" y="140" width="320" height="50" fill="' + r.floor + '"/>';
+    s += '<path d="M0 156 H320 M0 174 H320 M70 140 V156 M190 156 V174 M120 174 V190 M260 140 V156" fill="none" stroke="' + r.plank + '" stroke-width="1.5"/>';
+    s += '<rect x="-4" y="134" width="328" height="7" fill="#fffaf0"' + ln() + '/>';
+    // 窓とカーテン
+    s += windowSky(time);
+    s += '<rect x="200" y="24" width="92" height="74" rx="3" fill="none" stroke="#fffaf0" stroke-width="6"/><rect x="197" y="21" width="98" height="80" rx="4" fill="none"' + ln() + '/><rect x="203" y="27" width="86" height="68" fill="none"' + ln(1.8) + '/>';
+    s += '<path d="M246 27 V95 M203 61 H289" stroke="#fffaf0" stroke-width="4"/><path d="M246 27 V95 M203 61 H289" fill="none"' + ln(1) + ' opacity=".5"/>';
+    s += '<rect x="192" y="99" width="108" height="7" rx="2" fill="#fffaf0"' + ln() + '/>';
+    s += '<line x1="184" y1="15" x2="308" y2="15"' + ln(3) + '/>';
+    s += '<path d="M188 15 H210 Q204 50 212 78 Q206 92 214 106 H190 Q186 60 188 15 Z" fill="' + r.curtain + '"' + ln() + '/>';
+    s += '<path d="M304 15 H282 Q288 50 280 78 Q286 92 278 106 H302 Q306 60 304 15 Z" fill="' + r.curtain + '"' + ln() + '/>';
+    // 窓から差しこむ光(夜はランプの明かり)
+    if (!night) s += '<path d="M206 141 L286 141 L262 190 L150 190 Z" fill="' + r.light + '" opacity="' + (time === "evening" ? ".35" : ".4") + '"/>';
+    // 左の壁: 絵・時計・棚
+    s += '<rect x="22" y="22" width="44" height="34" fill="#fffaf0"' + ln() + '/><path d="M27 51 L39 36 L47 45 L53 39 L61 51 Z" fill="#9fd08a"' + ln(1.8) + '/><circle cx="54" cy="31" r="3.5" fill="#ffd45e"' + ln(1.5) + '/>';
+    s += clockSVG(103, 38);
+    s += '<rect x="16" y="86" width="74" height="6" rx="1.5" fill="#c99a6b"' + ln() + '/>';
+    s += '<rect x="22" y="66" width="8" height="20" fill="#7fa7d9"' + ln(1.8) + '/><rect x="30" y="70" width="8" height="16" fill="#f4a7a3"' + ln(1.8) + '/><rect x="38" y="64" width="7" height="22" fill="#f2cf6b"' + ln(1.8) + '/>';
+    if (night) {
+      // 棚の上のランプ
+      s += '<circle cx="72" cy="70" r="42" fill="url(#glow)"/>';
+      s += '<path d="M66 86 V78 M78 86 V78" fill="none"' + ln(1.8) + '/><path d="M62 78 L66 64 H78 L82 78 Z" fill="#ffe3a3"' + ln(1.8) + '/>';
+    } else {
+      s += '<path d="M64 86 L66 76 H80 L82 86 Z" fill="#e08e6d"' + ln(1.8) + '/><path d="M73 76 Q66 64 70 58 Q76 66 73 76 Q80 62 86 64 Q82 72 73 76" fill="#8fcf7c"' + ln(1.8) + '/>';
+    }
+    // 床の植木(カードでは文字の欄にかかるので描かない)
+    if (!noPet) s += '<path d="M28 124 Q16 104 26 92 Q34 106 34 122 Q38 98 52 94 Q52 112 40 124 Z" fill="#8fcf7c"' + ln() + '/><path d="M24 124 H52 L48 146 H28 Z" fill="#e08e6d"' + ln() + '/>';
+    if (night) s += '<rect x="0" y="0" width="320" height="190" fill="#141633" opacity=".12"/>';
+    if (noPet) return s + "</svg>";
+    // ラグとおとも
+    s += '<ellipse cx="160" cy="162" rx="78" ry="13" fill="' + r.rug + '"' + ln() + '/><ellipse cx="160" cy="162" rx="62" ry="8.5" fill="none" stroke="' + r.rug2 + '" stroke-width="2" stroke-dasharray="5 4"/>';
+    s += '<ellipse cx="160" cy="162" rx="40" ry="5" fill="#000" opacity=".12"/>';
+    s += '<g transform="translate(102 36) scale(.73)">' + petSVG(stage, mood, xp) + "</g>";
+    return s + "</svg>";
+  }
+
+  /* ---------- 描画 ---------- */
+  function sayText(mood, log) {
+    var n = pet.name;
+    if (!ready()) return "読み込み中…";
+    if (mood === "sleep") return n + "はまだ眠っている。「起きた」を押すと目を覚ますよ";
+    var done = pet.acts.filter(function (a) { return actTimes(log, a.id).length; }).length;
+    if (!done) return mood === "happy" ? n + "「おはよう! 今日もいいスタートだね」" : n + "「来てくれてうれしい。今日はなにからやる?」";
+    return done >= pet.acts.length ? n + "「全部できた! 今日は花丸だね」" : n + "「いいね! もうひとつやってみる?」";
+  }
+  function bigBtn(b, ic, label, sub, state) {
+    b.className = "big" + (state.main ? " main" : "") + (state.done ? " done" : "");
+    b.disabled = !state.enabled || !!state.done;
+    b.innerHTML = icon(ic) + '<span class="t">' + esc(label) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>";
+  }
+  function render() {
+    var time = timeOfDay();
+    document.documentElement.setAttribute("data-time", time);
+    document.documentElement.setAttribute("data-bg", pet.bg);
+    var id = effDate(), log = logs[id] || {}, lv = levelOf(pet.xp), stage = stageOf(lv), rdy = ready();
+    var d = new Date(); $("today").textContent = (d.getMonth() + 1) + "月" + d.getDate() + "日(" + WD[d.getDay()] + ")";
+    var onboarding = rdy && !petExists;
+    $("app").classList.toggle("onboarding", onboarding);
+    $("intro").hidden = !onboarding || introDone;
+    $("a2hsIntro").hidden = !A2HS;
+    $("a2hsCard").hidden = !A2HS || a2hsGone;
+    $("setup").hidden = !onboarding || !introDone;
+    if (onboarding && !introDone) $("introScene").innerHTML = sceneSVG(time, 1, "happy", 0);
+    $("tabbar").hidden = onboarding;
+    ["pHome", "pLog", "pAch", "pSettings"].forEach(function (p) { $(p).hidden = onboarding || p !== curTab; });
+    if (onboarding) return;
+
+    var vd0 = endDate(), resting = time === "night" && vd0 === id && !!(logs[vd0] || {}).end;
+    var mood = !log.wake || resting ? "sleep" : log.ach ? "happy" : "ok";
+    $("scene").innerHTML = sceneSVG(time, stage, mood, pet.xp);
+    $("petName").textContent = pet.name;
+    $("petTitle").innerHTML = badgeArt() + "Lv." + lv + " 「" + esc(titleOf(lv)) + "」";
+    var nd = nightDate(), nlog = logs[nd] || {}, pre = nd !== id;
+    $("say").textContent = !rdy ? sayText(mood, log) : resting && log.wake ? pet.name + "はすやすや眠っている。また朝に「起きた」で会おうね" : pre ? pet.name + "「まだ昨日の夜の続きみたい。これから朝活するなら「起きた」を押してね」" : sayText(mood, log);
+    var lo = needXp(lv), hi = needXp(lv + 1);
+    $("xpFill").style.width = Math.max(0, Math.min(100, ((pet.xp - lo) / (hi - lo)) * 100)) + "%";
+
+    var wakeSub = log.wake ? log.wake + (log.allnightWake ? "・回復日" : log.ach ? "・目標達成" : "") : isRecovery(id) ? "回復日: たくさん寝ていいよ" : isOff(id) ? "おやすみの日: " + fmt(wakeTarget(id) % 1440) + "までに起きよう" : "";
+    bigBtn($("bWake"), "sun", "起きた", wakeSub, { main: !log.wake, done: !!log.wake, enabled: rdy });
+    $("bCard").disabled = !rdy;
+    renderTiles(nlog, rdy);
+    renderRwCard(log, id, rdy);
+    renderQuest(id);
+
+    if (curTab === "pSettings") renderOff(id);
+    if (curTab === "pLog") { renderStats(); renderTickets(); renderChart(id); }
+    if (curTab === "pAch") { renderTitles(); renderZoo(); renderItems(); }
+  }
+  /* 行動のタイルは並びが変わったときだけ作り直す(押した直後にフォーカスが消えないように) */
+  function renderTiles(nlog, rdy) {
+    var sig = pet.acts.map(function (a) { return a.id + a.icon + a.name; }).join("|");
+    if (sig !== tilesSig) {
+      tilesSig = sig;
+      $("tiles").innerHTML = pet.acts.map(function (a) {
+        return '<button class="tile" type="button" data-act="' + esc(a.id) + '">' + icon("check", "chk") + '<span class="bub">' + icon(a.icon) + "</span><span>" + esc(a.name) + '</span><span class="cnt"></span></button>';
+      }).join("");
+    }
+    Array.prototype.forEach.call($("tiles").querySelectorAll("[data-act]"), function (b) {
+      var a = pet.acts.filter(function (x) { return x.id === b.getAttribute("data-act"); })[0];
+      if (!a) return;
+      var t = actTimes(nlog, a.id), max = a.max || 1, full = t.length >= max;
+      b.className = "tile" + (t.length ? " on" : "") + (full ? " full" : "") + (t.length && !full ? " part" : "");
+      b.disabled = !rdy || full;
+      b.querySelector(".cnt").textContent = t.length ? t[t.length - 1] + (max > 1 ? " " + t.length + "/" + max : "") : (max > 1 ? "1日" + max + "回まで" : "");
+      b.setAttribute("aria-pressed", t.length ? "true" : "false");
+      b.title = a.hint || "";
+    });
+  }
+  function renderRwCard(log, id, rdy) {
+    var need = inNeedFor(id), sc = inScore(log), ok = sc >= need, dots = "";
+    for (var i = 0; i < Math.max(need, Math.min(sc, 20)); i++) dots += '<span class="pt' + (i < sc ? " on" : "") + '"></span>';
+    var vd = endDate(), vpre = vd !== id ? "昨夜の分: " : "";
+    var end = '<div class="end-row"><div>' + vpre + "<b>" + limitFor(vd) + "</b> までにやめる</div></div>" + extRow(rdy);
+    $("rwCard").innerHTML = '<div class="rw-head">' + icon("gift") + "<h2>今日の" + esc(rw()) + 'まで</h2><span class="badge' + (ok ? " on" : "") + '">' + (ok ? "解禁!" : "あと" + (need - sc)) + "</span></div>" +
+      '<div class="pts">' + dots + '<span class="muted">' + sc + " / " + need + (isOff(id) ? "・おやすみの日" : "") + "</span></div>" + end;
+    lastIn = ok;
+  }
+  function fmtDur(min) { var h = Math.floor(min / 60), m = min % 60; return (h ? h + "時間" : "") + (m ? m + "分" : ""); }
+  /* 切り上げの横に出す、延長用のチケット */
+  function extRow(rdy) {
+    var ms = pet.menu.filter(function (m) { return m.ext > 0; }).sort(function (a, b) { return a.cost - b.cost; });
+    if (!ms.length) return "";
+    return '<div class="ext-row"><span class="tk-mini">' + icon("ticket") + pet.tickets + "枚</span>" + ms.map(function (m) {
+      var can = rdy && pet.tickets >= m.cost;
+      return '<button class="btn sm" type="button" data-use="' + esc(m.id) + '"' + (can ? "" : " disabled") + ' title="' + esc(m.text) + '">+' + fmtDur(m.ext) + "延長(" + m.cost + "枚)</button>";
+    }).join("") + "</div>";
+  }
+  function renderStats() {
+    $("stStreak").textContent = currentStreak(); $("stTicket").textContent = pet.tickets; $("stTarget").textContent = pet.target;
+    $("stTicketNote").textContent = "チケットは、延長や" + rw() + "のほか、連続記録が途切れたときに維持することにも使えます。";
+  }
+  function renderQuest(id) {
+    var n = ready() ? weekAchieved(id) : 0, h = "";
+    for (var i = 0; i < 5; i++) h += '<span class="pip' + (i < n ? " on" : "") + '"></span>';
+    $("pips").innerHTML = h;
+    $("questText").textContent = n >= 5 ? "達成! ボーナスをもらったよ" : "5日間、目標時間までにおきる";
+  }
+  function renderOff(id) {
+    $("offBody").innerHTML = [["今日", id], ["明日", addDays(id, 1)]].map(function (x) {
+      var d = x[1], off = isOff(d), dd = parseYmd(d), manual = pet.offDays && typeof pet.offDays[d] === "boolean";
+      return '<div class="row-item"><div class="txt">' + x[0] + " " + (dd.getMonth() + 1) + "/" + dd.getDate() + "(" + WD[dd.getDay()] + ") <b>" + (off ? "おやすみ" : "通常日") + "</b>" +
+        (manual ? ' <span class="muted">(手動)</span>' : "") + '</div><button class="btn sm" data-off="' + d + '" data-val="' + (off ? "0" : "1") + '" type="button">' + (off ? "通常日にする" : "おやすみにする") + "</button></div>";
+    }).join("") + '<div class="muted">おやすみの前夜はやめる時刻が遅く、当日は起床の目標が遅くに、ごほうび解禁のポイントが少なくなります。祝日などでお休みのとき、今日と明日だけは、ここで曜日の設定と別に切り替えられます。</div>';
+  }
+  function renderTickets() {
+    var h = '<div class="tk">' + icon("ticket") + "<b>" + pet.tickets + '</b><span class="muted">枚</span></div>';
+    pet.menu.slice().sort(function (a, b) { return a.cost - b.cost; }).forEach(function (m) {
+      var can = pet.tickets >= m.cost;
+      h += '<div class="row-item' + (can ? " open" : "") + '"><div class="txt">' + esc(m.text) + ' <span class="muted">' + m.cost + "枚</span></div>" +
+        (can ? '<button class="btn main sm" data-use="' + esc(m.id) + '" type="button">使う</button>' : '<span class="muted">あと' + (m.cost - pet.tickets) + "枚</span>") + "</div>";
+    });
+    if (pet.used.length) h += '<div class="muted">使った履歴: ' + pet.used.slice(0, 5).map(function (u) { return esc(u.d.slice(5).replace("-", "/")) + " " + esc(u.t); }).join(" / ") + "</div>";
+    h += '<div class="muted">ためかた: 起床時刻: 週間クエスト+1、連続3日+1、連続7日ごと+2、<br>レベルアップ+1</div>';
+    $("tickets").innerHTML = h;
+  }
+  /* 称号: 獲得したものは名前、まだのものは必要なレベルだけ */
+  function renderTitles() {
+    var lv = levelOf(pet.xp);
+    $("ttlNow").innerHTML = badgeArt() + "<span>「" + esc(titleOf(lv)) + "」</span>";
+    ["pre", "post"].forEach(function (k) {
+      var cur = partOf(lv, k), h = "";
+      TITLE_PARTS.forEach(function (t, i) {
+        var n = i + 1;
+        if (!t[k]) return;
+        h += n <= lv ? '<button class="chip" type="button" data-part="' + k + '" data-lv="' + n + '" aria-pressed="' + (n === cur) + '">' + esc(t[k]) + "</button>"
+          : '<span class="chip off"><span class="lvl">Lv.' + n + "</span>？？？</span>";
+      });
+      $(k === "pre" ? "partsPre" : "partsPost").innerHTML = h;
+    });
+    var own = CATALOG.filter(function (c) { return pet.items.indexOf(c.id) >= 0; }), cb = own.some(function (c) { return c.id === pet.badge; }) ? pet.badge : "";
+    $("badges").innerHTML = '<button class="chip" type="button" data-badge="" aria-pressed="' + (cb === "") + '">なし</button>' + own.map(function (c) {
+      return '<button class="chip" type="button" data-badge="' + esc(c.id) + '" aria-pressed="' + (c.id === cb) + '" aria-label="' + esc(c.name) + '" title="' + esc(c.name) + '">' + itemArt(c.id) + "</button>";
+    }).join("");
+  }
+  function pickTitle(b) {
+    if (!ready()) return;
+    var p = clone(pet);
+    if (b.hasAttribute("data-badge")) p.badge = b.getAttribute("data-badge");
+    else if (b.getAttribute("data-part") === "pre") p.titlePre = +b.getAttribute("data-lv");
+    else p.titlePost = +b.getAttribute("data-lv");
+    savePet(p);
+  }
+  /* 出会ったおとも: 育った姿。まだの姿はシルエット */
+  function renderZoo() {
+    var st = stageOf(levelOf(pet.xp));
+    $("zoo").innerHTML = STAGE_LV.map(function (from, i) {
+      var k = i + 1, own = k <= st, to = STAGE_LV[i + 1] ? STAGE_LV[i + 1] - 1 : 0;
+      var range = "Lv." + from + (to > from ? "〜" + to : to ? "" : "〜");
+      return '<div class="item' + (own ? "" : " off") + '"><svg viewBox="0 20 160 140" aria-hidden="true">' + petSVG(k, own ? "happy" : "ok", 0).replace(' class="bob"', "") + "</svg><div>" + range + "</div></div>";
+    }).join("");
+  }
+  function renderItems() {
+    $("items").innerHTML = CATALOG.map(function (c) {
+      var own = pet.items.indexOf(c.id) >= 0;
+      return '<div class="item' + (own ? "" : " off") + '"><div class="ib"' + (own ? ' style="background:hsl(' + c.h + ' 70% 90%)"' : "") + ">" + (own ? itemArt(c.id) : "?") + "</div><div>" + (own ? esc(c.name) : "まだ") + "</div></div>";
+    }).join("");
+  }
+  function renderChart(id) {
+    $("yPick").max = id;
+    var days = [], i;
+    for (i = 13; i >= 0; i--) days.push(addDays(id, -i));
+    var pts = [];
+    days.forEach(function (d, k) { if (logs[d] && logs[d].wake && !logs[d].allnightWake) pts.push({ k: k, d: d, m: toMin(logs[d].wake) }); });
+    if (pts.length < 2) { $("chart").innerHTML = '<div class="muted">2日分の記録がそろうと、表示されます</div>'; return; }
+    var tg = toMin(pet.target), vals = pts.map(function (p) { return p.m; }).concat([tg]);
+    var lo = Math.floor((Math.min.apply(null, vals) - 30) / 30) * 30, hi = Math.ceil((Math.max.apply(null, vals) + 30) / 30) * 30;
+    var W = 320, H = 150, L = 40, R = 10, T = 10, B = 24, iw = W - L - R, ih = H - T - B;
+    function X(k) { return L + (k / 13) * iw; }
+    function Y(m) { return T + ((m - lo) / (hi - lo)) * ih; }
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="起床時刻の推移">';
+    [lo, (lo + hi) / 2, hi].forEach(function (m) { s += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(m) + '" y2="' + Y(m) + '"/><text x="' + (L - 6) + '" y="' + (Y(m) + 3) + '" text-anchor="end">' + fmt(m) + "</text>"; });
+    s += '<line class="tgt" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(tg) + '" y2="' + Y(tg) + '"/>';
+    s += '<polyline class="ln" points="' + pts.map(function (p) { return X(p.k).toFixed(1) + "," + Y(p.m).toFixed(1); }).join(" ") + '"/>';
+    pts.forEach(function (p, j) { s += '<circle class="dot' + (j === pts.length - 1 ? " last" : "") + '" cx="' + X(p.k).toFixed(1) + '" cy="' + Y(p.m).toFixed(1) + '" r="' + (j === pts.length - 1 ? 5.5 : 4) + '"/>'; });
+    /* 日ごとのタップ領域(記録のない日も開ける) */
+    days.forEach(function (d, k) {
+      var dd = parseYmd(d), w = iw / 13;
+      s += '<rect class="hit" data-day="' + d + '" tabindex="0" role="button" aria-label="' + (dd.getMonth() + 1) + "月" + dd.getDate() + '日の記録" x="' + (X(k) - w / 2).toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="' + H + '"/>';
+    });
+    [0, 6, 13].forEach(function (k) { var dd = parseYmd(days[k]); s += '<text x="' + X(k) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? "start" : k === 13 ? "end" : "middle") + '">' + (dd.getMonth() + 1) + "/" + dd.getDate() + "</text>"; });
+    $("chart").innerHTML = s + "</svg>";
+  }
+
+  /* ---------- タブ ---------- */
+  var curTab = "pHome";
+  function showTab(t) {
+    curTab = t;
+    Array.prototype.forEach.call($("tabbar").querySelectorAll("[data-tab]"), function (b) {
+      if (b.getAttribute("data-tab") === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    render(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- はじめの設定 ---------- */
+  function fillSetup() {
+    $("uName").value = pet.name; $("uTarget").value = pet.target; $("uRw").value = pet.rwName; $("uEnd").value = pet.endAt;
+  }
+  function startSetup() {
+    if (!ready()) return;
+    var p = clone(pet);
+    p.name = ($("uName").value || "").trim() || DEFAULTS.name;
+    if ($("uTarget").value) p.target = $("uTarget").value;
+    p.rwName = ($("uRw").value || "").trim() || DEFAULTS.rwName;
+    if ($("uEnd").value) p.endAt = $("uEnd").value;
+    p.since = effDate();
+    fixMenu(p);
+    notify([p.name + "との生活がはじまった。朝起きたら「起きた」を押してね"]);
+    tilesSig = ""; curTab = "pHome"; savePet(p); fillForm(); window.scrollTo(0, 0);
+    openHow(1, true);
+  }
+
+  /* ---------- 使い方 ---------- */
+  var introDone = false, howPages = [], howAt = 0, howStart = false;
+  function howList() {
+    var m = pet.menu[0] || { cost: 1, ext: 60 };
+    var acts = pet.acts.filter(function (a) { return a.pt > 0; }).map(function (a) { return "「" + a.name + "」"; }).join("");
+    return [
+      { el: "", ic: "home", t: "おともとせいかつ", b: "生活を整えて「おとも」をそだてるゲームです。朝起きる時刻と、ついやりすぎてしまうことをやめる時刻を決めて生活を整えましょう。毎日記録すると、おともが育ちます。" },
+      { el: "#bWake", ic: "sun", t: "起きたら記録", b: "起きたらホームの「起きた」を押します。目標の時刻までに起きると、おともがよく育ちます。" },
+      { el: "#tiles", ic: "gift", t: "ポイントでごほうび", b: "「起きた」で1ポイント（目標までに起きたら2ポイント）" + (acts ? "、" + acts + "で1ポイントずつ" : "") + "もらえます。" + pet.inNeed + "ポイントたまると、その日の「" + rw() + "」が解禁されます。" },
+      { el: "#rwCard", ic: "moon", t: "やめる時刻を守る", b: "「" + rw() + "」は" + pet.endAt + "までにやめます。おともとせいかつを続けていると手に入るチケットを使うことで、" + m.cost + "枚ごとに" + fmtDur(m.ext) + "「" + rw() + "」を延長できます。チケットはレベルアップや今週のクエストでもらえます。" },
+      { el: '[data-tab="pAch"]', ic: "star", t: "おともと続ける", b: "記録を続けると、おともがレベルアップして姿が変わります。称号や拾った物は実績タブで見られます。" },
+      { el: "#bCard", ic: "sparkle", t: "カードでシェア", b: "「カードをつくる」を押すと、おともと称号の入ったカードができます。Xに投稿して、育ったおともを見せられます。" }
+    ];
+  }
+  /* from: 何ページ目から出すか。start: 設定直後なら最後のボタンを「はじめる」にする */
+  function openHow(from, start) {
+    howPages = howList().slice(from); howAt = 0; howStart = !!start;
+    $("tour").hidden = false;
+    drawHow();
+  }
+  function closeHow() { $("tour").hidden = true; }
+  function drawHow() {
+    var pg = howPages[howAt], last = howAt === howPages.length - 1, dots = "";
+    for (var i = 0; i < howPages.length; i++) dots += "<span" + (i === howAt ? ' class="on"' : "") + "></span>";
+    $("howIc").innerHTML = icon(pg.ic);
+    $("howT").textContent = pg.t;
+    $("howBody").textContent = pg.b;
+    $("howDots").innerHTML = dots;
+    $("hNext").textContent = last ? (howStart ? "はじめる" : "閉じる") : "次へ";
+    $("hClose").hidden = last;
+    var el = pg.el && document.querySelector(pg.el);
+    if (el && !el.closest(".tabbar")) el.scrollIntoView({ block: "center" });
+    placeHow();
+    $("hNext").focus({ preventScroll: true });
+  }
+  /* 吹き出しは、指す場所の下に入ればそこへ、入らなければ上に出す */
+  function placeHow() {
+    if ($("tour").hidden) return;
+    var pg = howPages[howAt], el = pg.el && document.querySelector(pg.el), tip = $("tourTip"), hole = $("tourHole"), ar = $("tourArrow");
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight, tw = Math.min(360, vw - 32);
+    $("tour").classList.toggle("plain", !el);
+    hole.hidden = ar.hidden = !el;
+    tip.style.width = tw + "px";
+    var th = tip.offsetHeight;
+    if (!el) { tip.style.left = (vw - tw) / 2 + "px"; tip.style.top = Math.max(16, (vh - th) / 2) + "px"; return; }
+    var r = el.getBoundingClientRect(), pad = 6, gap = 44, cx = r.left + r.width / 2;
+    hole.style.left = r.left - pad + "px"; hole.style.top = r.top - pad + "px";
+    hole.style.width = r.width + pad * 2 + "px"; hole.style.height = r.height + pad * 2 + "px";
+    var spB = vh - r.bottom - pad, spA = r.top - pad, below = spB >= th + gap + 8 || spB > spA;
+    var top = below ? r.bottom + pad + gap : r.top - pad - gap - th;
+    tip.style.top = Math.max(8, Math.min(vh - th - 8, top)) + "px";
+    tip.style.left = Math.max(16, Math.min(vw - tw - 16, cx - tw / 2)) + "px";
+    ar.className = "tour-arrow " + (below ? "up" : "down");
+    ar.innerHTML = icon("up");
+    ar.style.left = cx - 14 + "px";
+    ar.style.top = (below ? r.bottom + pad + 8 : r.top - pad - 8 - 28) + "px";
+  }
+
+  /* ---------- 設定フォーム ---------- */
+  function fillForm() {
+    $("sName").value = pet.name; $("sTarget").value = pet.target;
+    $("sRw").value = pet.rwName; $("sEnd").value = pet.endAt;
+    for (var wd = 0; wd < 7; wd++) $("sW" + wd).checked = (pet.offWeekdays || []).indexOf(wd) >= 0;
+    draftActs = clone(pet.acts); drawActEditor();
+    drawBgPick();
+  }
+  function drawBgPick() {
+    $("bgPick").innerHTML = BGS.map(function (b) {
+      return '<button class="sw" type="button" data-bgpick="' + b.id + '" aria-pressed="' + (b.id === pet.bg) + '"><span class="dot" style="background:' + b.color + '"></span>' + esc(b.name) + "</button>";
+    }).join("");
+  }
+  /* 描き直しても開いている行動はそのまま */
+  function drawActEditor() {
+    var wasOpen = Array.prototype.map.call($("actEditor").querySelectorAll("details"), function (d) { return d.open; });
+    $("actEditor").innerHTML = draftActs.map(function (a, i) {
+      return '<details class="act-box"' + (wasOpen[i] ? " open" : "") + '><summary><span id="aI' + i + '">' + icon(a.icon || "star") + '</span><span id="aS' + i + '">' + esc(a.name || "(名前なし)") + "</span></summary>" +
+        '<input type="text" id="aN' + i + '" value="' + esc(a.name) + '" maxlength="14" aria-label="行動の名前" placeholder="行動の名前">' +
+        '<div class="icons" role="group" aria-label="アイコン">' + PICK_ICONS.map(function (k) { return '<button type="button" data-ai="' + i + '" data-icon-pick="' + k + '" aria-pressed="' + (a.icon === k) + '" aria-label="' + k + '">' + icon(k) + "</button>"; }).join("") + "</div>" +
+        '<input type="text" id="aH' + i + '" value="' + esc(a.hint || "") + '" maxlength="24" aria-label="めやすのメモ" placeholder="めやすのメモ(長押しで表示。なくてもよい)"></details>';
+    }).join("");
+  }
+  function readActs() {
+    draftActs.forEach(function (a, i) {
+      var n = $("aN" + i), h = $("aH" + i);
+      if (n) a.name = n.value; if (h) a.hint = h.value;
+    });
+  }
+  /* 重複しないIDを振る(既存のIDは記録とのひもづけのため残す) */
+  function uniqIds(list, prefix) {
+    var seen = {};
+    return list.map(function (r, i) {
+      var nid = r.id && !seen[r.id] ? r.id : prefix + Date.now().toString(36) + i; seen[nid] = 1;
+      return Object.assign({}, r, { id: nid });
+    });
+  }
+  function saveSettings() {
+    if (!ready()) return;
+    readActs();
+    var p = clone(pet);
+    p.name = ($("sName").value || "").trim() || p.name;
+    if ($("sTarget").value) p.target = $("sTarget").value;
+    p.rwName = ($("sRw").value || "").trim() || p.rwName;
+    if ($("sEnd").value) p.endAt = $("sEnd").value;
+    p.offWeekdays = [0, 1, 2, 3, 4, 5, 6].filter(function (wd) { return $("sW" + wd).checked; });
+    // 行動は3つ固定。名前を空にしたときは、元の名前のままにする
+    p.acts = uniqIds(draftActs.map(function (a, i) {
+      return actOf({ id: a.id, name: a.name.trim() || pet.acts[i].name, hint: (a.hint || "").trim(), icon: a.icon });
+    }), "a");
+    fixMenu(p);
+    notify(["設定を保存した"]); savePet(p); fillForm();
+  }
+  /* 記録の修正(XPは動かさない)。o: wake, sleep, end は "HH:MM" か空、none / all はしなかった・寝ていない */
+  function applyEdit(id, o) {
+    var patch = {};
+    if (o.wake) { patch.wake = o.wake; patch.ach = isRecovery(id) || toMin(o.wake) <= wakeTarget(id); }
+    if (o.all) { patch.sleep = "徹夜"; patch.allnight = true; }
+    else if (o.sleep) { patch.sleep = o.sleep; patch.allnight = false; }
+    if (o.none) { patch.end = "なし"; patch.endOk = true; patch.endNone = true; }
+    else if (o.end) { patch.end = o.end; patch.endOk = endOkAt(id, toMin(o.end)); patch.endNone = false; }
+    if (!Object.keys(patch).length) return false;
+    saveLog(id, patch);
+    var np = clone(pet); recomputeStreak(np);
+    var changed = np.streak !== pet.streak || np.lastAchieved !== pet.lastAchieved;
+    notify([id.replace(/-/g, "/") + " の記録を直した" + (changed ? "。連続日数を" + np.streak + "日に更新した" : "")]);
+    if (changed) savePet(np); else render();
+    return true;
+  }
+
+  /* ---------- 日ごとの記録(グラフから開く) ---------- */
+  var dayId = "";
+  function openDay(d) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > effDate()) return;
+    var l = logs[d] || {}, dd = parseYmd(d), rows = [];
+    dayId = d;
+    $("dayDlgT").textContent = (dd.getMonth() + 1) + "/" + dd.getDate() + "(" + WD[dd.getDay()] + ") の記録" + (isOff(d) ? " ・おやすみ" : "") + (isRecovery(d) ? " ・回復日" : "");
+    rows.push(["起きた", l.wake ? l.wake + (l.allnightWake ? "(徹夜明け)" : "") + " / 目標 " + fmt(wakeTarget(d)) + (l.ach ? " 達成" : "") : "記録なし"]);
+    var acts = pet.acts.filter(function (a) { return actTimes(l, a.id).length; }).map(function (a) { return esc(a.name) + " " + actTimes(l, a.id).join("・"); });
+    rows.push(["行動", acts.length ? acts.join("<br>") : "なし"]);
+    rows.push([esc(rw()), l.endNone ? "しなかった" : l.end ? l.end + " にやめた(" + (l.endOk ? "時間内" : limitFor(d) + " を過ぎた") + ")" : "記録なし"]);
+    if (l.endExt) rows.push(["延長", "チケットで" + l.endExt + "分"]);
+    rows.push(["寝た", l.allnight ? "寝ていない" : l.sleep || "記録なし"]);
+    $("ySum").innerHTML = rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + r[1] + "</dd>"; }).join("");
+    $("yEndL").textContent = rw() + "をやめた時刻";
+    $("yWake").value = l.wake || "";
+    $("yEnd").value = /^\d\d:\d\d$/.test(l.end || "") ? l.end : ""; $("yNone").checked = !!l.endNone; $("yEnd").disabled = !!l.endNone;
+    $("ySleep").value = /^\d\d:\d\d$/.test(l.sleep || "") ? l.sleep : ""; $("yAll").checked = !!l.allnight; $("ySleep").disabled = !!l.allnight;
+    $("dayDlg").showModal();
+  }
+  /* 変えた項目だけ直す(今の目標で過去の判定が変わらないように) */
+  function saveDay() {
+    if (!ready() || !dayId) return;
+    var l = logs[dayId] || {}, o = {}, w = $("yWake").value, sl = $("ySleep").value, en = $("yEnd").value;
+    if (w && w !== l.wake) o.wake = w;
+    if ($("yAll").checked) { if (!l.allnight) o.all = true; }
+    else if (sl && (sl !== l.sleep || l.allnight)) o.sleep = sl;
+    if ($("yNone").checked) { if (!l.endNone) o.none = true; }
+    else if (en && (en !== l.end || l.endNone)) o.end = en;
+    applyEdit(dayId, o);
+    $("dayDlg").close();
+  }
+
+  /* ---------- 書き出し・読み込み ---------- */
+  function exportData() {
+    if (!ready()) return;
+    var blob = new Blob([JSON.stringify({ app: STORE_KEY, version: DATA_VERSION, exportedAt: new Date().toISOString(), pet: pet, logs: logs }, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = STORE_KEY + "_" + effDate() + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    notify(["記録をファイルに書き出した"]);
+  }
+  function importFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var o;
+      try {
+        o = JSON.parse(String(reader.result));
+        if (!isObj(o) || !isObj(o.pet) || !isObj(o.logs)) throw new Error("おともとせいかつの記録ではないようです");
+      } catch (e) { showErr("読み込めませんでした(" + (e && e.message || "error") + ")"); return; }
+      if ((petExists || Object.keys(logs).length) && !window.confirm("今の記録をファイルの内容で置きかえます。よろしいですか?")) return;
+      try { applyData(o); } catch (e) { showErr("読み込めませんでした(" + (e && e.message || "error") + ")"); return; }
+      loaded = true; loadErr = false; tilesSig = "";
+      notify(["記録を読み込んだ"]);
+      persist(); fillForm(); render();
+    };
+    reader.onerror = function () { showErr("ファイルを開けませんでした"); };
+    reader.readAsText(file);
+  }
+
+  /* 記録をすべて消して、はじめの設定からやり直す */
+  function resetAll() {
+    if (!window.confirm("おともも記録もすべて消えて、元に戻せません。書き出していない記録は失われます。消してよろしいですか?")) return;
+    try { localStorage.removeItem(STORE_KEY); }
+    catch (e) { showErr("消せませんでした(" + (e && e.name || "error") + ")"); return; }
+    pet = clone(DEFAULTS); logs = {}; petExists = false; loaded = true; loadErr = false; tilesSig = ""; curTab = "pHome"; introDone = false;
+    Array.prototype.forEach.call($("tabbar").querySelectorAll("[data-tab]"), function (b) {
+      if (b.getAttribute("data-tab") === "pHome") b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    $("yPick").value = effDate();
+    fillForm(); fillSetup(); render(); window.scrollTo(0, 0);
+    notify(["記録を消した。はじめから始めよう"]);
+  }
+
+  /* ---------- 起動 ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-icon]"), function (el) { el.outerHTML = icon(el.getAttribute("data-icon")); });
+  // 背景の色は押したらすぐ保存する(ほかの設定の入力中の値はそのまま)
+  $("bgPick").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-bgpick]");
+    if (!b || !ready()) return;
+    var p = clone(pet); p.bg = b.getAttribute("data-bgpick"); savePet(p); drawBgPick();
+  });
+  $("wdays").innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function (wd) { return '<label class="wd"><input type="checkbox" id="sW' + wd + '" aria-label="' + WD[wd] + '曜日"><span>' + WD[wd] + "</span></label>"; }).join("");
+
+  $("tabbar").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) showTab(b.getAttribute("data-tab")); });
+  $("bWake").addEventListener("click", openMorning);
+  $("tiles").addEventListener("click", function (e) { var b = e.target.closest("[data-act]"); if (b && !b.disabled) doAct(b.getAttribute("data-act")); });
+  $("rwCard").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b || b.disabled) return;
+    if (b.hasAttribute("data-use")) useTicket(b.getAttribute("data-use"));
+  });
+  $("pAch").addEventListener("click", function (e) { var b = e.target.closest("[data-part],[data-badge]"); if (b) pickTitle(b); });
+  $("tickets").addEventListener("click", function (e) { var b = e.target.closest("[data-use]"); if (b) useTicket(b.getAttribute("data-use")); });
+  $("offBody").addEventListener("click", function (e) { var b = e.target.closest("[data-off]"); if (b && ready()) setOff(b.getAttribute("data-off"), b.getAttribute("data-val") === "1"); });
+  $("toast").addEventListener("click", function () { this.hidden = true; });
+  $("wOk").addEventListener("click", submitMorning);
+  $("wAll").addEventListener("change", function () { $("wSleep").disabled = this.checked; });
+  $("wEndBox").addEventListener("click", function (e) { var b = e.target.closest("[data-wend]"); if (b) setEndMode(b.getAttribute("data-wend")); });
+  $("wEndT").addEventListener("input", function () { if (wEndMode !== "end") setEndMode("end"); });
+  $("wKeepBox").addEventListener("click", function (e) { var b = e.target.closest("[data-keep]"); if (b) setKeep(b.getAttribute("data-keep")); });
+  $("wCancel").addEventListener("click", function () { $("wakeDlg").close(); });
+  $("bCard").addEventListener("click", openCard);
+  $("cShare").addEventListener("click", shareCard);
+  $("cSave").addEventListener("click", saveCard);
+  $("cClose").addEventListener("click", function () { $("cardDlg").close(); });
+  $("uStart").addEventListener("click", startSetup);
+  $("iNext").addEventListener("click", function () { if (A2HS) hideA2hs(); introDone = true; render(); window.scrollTo(0, 0); });
+  $("a2hsClose").addEventListener("click", function () { hideA2hs(); render(); });
+  $("sHow").addEventListener("click", function () { showTab("pHome"); openHow(0, false); });
+  $("hNext").addEventListener("click", function () {
+    if (howAt < howPages.length - 1) { howAt++; drawHow(); } else closeHow();
+  });
+  $("hClose").addEventListener("click", closeHow);
+  $("tour").addEventListener("keydown", function (e) { if (e.key === "Escape") closeHow(); });
+  window.addEventListener("resize", placeHow);
+  window.addEventListener("scroll", placeHow, { passive: true });
+  $("sSave").addEventListener("click", saveSettings);
+  $("actEditor").addEventListener("click", function (e) {
+    var pick = e.target.closest("[data-icon-pick]");
+    if (pick) {
+      var i = +pick.getAttribute("data-ai");
+      readActs(); draftActs[i].icon = pick.getAttribute("data-icon-pick");
+      $("aI" + i).innerHTML = icon(draftActs[i].icon);
+      Array.prototype.forEach.call(pick.parentNode.children, function (c) { c.setAttribute("aria-pressed", c === pick ? "true" : "false"); });
+    }
+  });
+  /* 名前を変えたら見出しにも反映する */
+  $("actEditor").addEventListener("input", function (e) {
+    var m = /^aN(\d+)$/.exec(e.target.id || "");
+    if (m) { var l = $("aS" + m[1]); if (l) l.textContent = e.target.value.trim() || "(名前なし)"; }
+  });
+  $("chart").addEventListener("click", function (e) { var h = e.target.closest("[data-day]"); if (h) openDay(h.getAttribute("data-day")); });
+  $("chart").addEventListener("keydown", function (e) {
+    var h = e.target.closest("[data-day]");
+    if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDay(h.getAttribute("data-day")); }
+  });
+  $("yNone").addEventListener("change", function () { $("yEnd").disabled = this.checked; });
+  $("yAll").addEventListener("change", function () { $("ySleep").disabled = this.checked; });
+  $("ySave").addEventListener("click", saveDay);
+  $("yClose").addEventListener("click", function () { $("dayDlg").close(); });
+  $("yOpen").addEventListener("click", function () { if ($("yPick").value) openDay($("yPick").value); });
+  $("dExport").addEventListener("click", exportData);
+  $("dImport").addEventListener("click", function () { $("dFile").value = ""; $("dFile").click(); });
+  $("lPick").addEventListener("click", function () { $("loadDlg").close(); $("dFile").value = ""; $("dFile").click(); });
+  $("lClose").addEventListener("click", function () { $("loadDlg").close(); });
+  $("dReset").addEventListener("click", resetAll);
+  $("dFile").addEventListener("change", function () { if (this.files && this.files[0]) importFile(this.files[0]); });
+  // 別のタブで記録が変わったら読み直す
+  window.addEventListener("storage", function (e) { if (e.key === STORE_KEY) { load(); tilesSig = ""; fillForm(); render(); } });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+  setInterval(render, 60000);
+
+  $("yPick").value = effDate();
+  load();
+  fillForm(); fillSetup();
+  render();
+})();
+</script>
+</body>
+</html>
